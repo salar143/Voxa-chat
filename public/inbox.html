@@ -173,6 +173,29 @@ svg{display:inline-block;vertical-align:middle}
   .img-viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
 .img-viewer img{max-width:95%;max-height:90%;border-radius:10px;box-shadow:0 0 30px rgba(0,0,0,.8)}
 .img-viewer .close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:22px;width:40px;height:40px;border-radius:50%;cursor:pointer}
+  /* NEW: header + ticks + menu */
+.chat-head{position:relative}
+.chat-head .back{width:36px;text-align:left}
+.chat-head .menu{width:36px;text-align:right;font-size:20px;line-height:1}
+.title{flex:1;text-align:center}
+.title .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.read.seen{color:#00E5FF}
+.chat-menu{position:absolute;top:56px;right:10px;background:#241C3F;border:1px solid #7C4DFF;border-radius:12px;padding:6px;z-index:45;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.chat-menu button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;color:#e9d5ff;font-size:14px;padding:10px 12px;border-radius:8px;cursor:pointer;text-align:left}
+.chat-menu button:active{background:#2f2547}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;display:flex;align-items:flex-end}
+#editModal{align-items:center;padding:16px}
+.sheet-box{width:100%;background:#19142E;border-top-left-radius:18px;border-top-right-radius:18px;padding:10px 12px 18px;border-top:1px solid #7C4DFF}
+.sheet-box .handle{width:40px;height:4px;border-radius:3px;background:#3a2a5e;margin:6px auto 10px}
+.sheet-box button{display:block;width:100%;background:#241C3F;border:1px solid #3a2a5e;color:#e9d5ff;font-size:15px;padding:13px;border-radius:12px;margin-bottom:8px;cursor:pointer;text-align:left}
+.sheet-box button.danger{color:#FF6B8A;border-color:#5a2333}
+.sheet-box button.cancel{background:none;border:none;color:#a78bfa;text-align:center}
+.edit-box{background:#19142E;border:1px solid #7C4DFF;border-radius:16px;padding:16px;width:100%;max-width:420px}
+.edit-box textarea{width:100%;min-height:90px;background:#241C3F;border:1px solid #3a2a5e;border-radius:12px;color:#e9d5ff;padding:10px;font-size:14px;outline:none;resize:none}
+.edit-box .row-btns{display:flex;gap:8px;margin-top:10px}
+.edit-box button{flex:1;border:none;border-radius:10px;padding:11px;font-weight:700;cursor:pointer}
+.edit-box .save{background:#7C4DFF;color:#fff}
+.edit-box .cancel{background:#241C3F;color:#a78bfa;border:1px solid #3a2a5e}
 </style>
 </head><body>
 
