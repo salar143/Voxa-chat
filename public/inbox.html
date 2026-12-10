@@ -429,7 +429,12 @@ if(requestedUid){
   toast('Is user ki conversation load nahi hui.');
  }
 }
-  sb.channel('voxa-msgs').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},pl=>{const m=pl.new;if(m.sender_id===me.id||m.receiver_id===me.id)addMessage(m);}).subscribe();
+  sb.channel('voxa-msgs')
+    .on('postgres_changes',{event:'*',schema:'public',table:'messages'},pl=>{
+      if(pl.eventType==='INSERT'){const m=pl.new;if(m.sender_id===me.id||m.receiver_id===me.id)addMessage(m);}
+      else if(pl.eventType==='UPDATE'){onMsgUpdate(pl.new);}
+      else if(pl.eventType==='DELETE'){if(pl.old&&pl.old.id)removeMsgLocal(pl.old.id);}
+    }).subscribe();
   sb.channel('voxa-calls').on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals',filter:'to_user=eq.'+me.id},pl=>{handleSignal(pl.new);}).subscribe();
 }
 async function loadUsers(){
