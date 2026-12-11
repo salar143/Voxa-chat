@@ -934,7 +934,130 @@ document.getElementById('messages').addEventListener('click',function(e){
     openImageViewer(img.src);
   }
 });
+/* ===== NEW: ticks, long-press, edit, delete, header menu ===== */
+function showSheet(id,show){const el=document.getElementById(id);if(el)el.style.display=show?'flex':'none';}
 
+let msgTarget=null;
+function findMsg(mid){const arr=State.threads[activeChat]||[];return arr.find(m=>String(m.id)===String(mid));}
+
+function openMsgSheet(mid){
+  const m=findMsg(mid);if(!m)return;
+  msgTarget=m;
+  const mine=m.sender==='me';
+  const e=document.getElementById('sheetEdit'),d=document.getElementById('sheetDel');
+  if(e)e.style.display=mine?'block':'none';
+  if(d)d.style.display=mine?'block':'none';
+  showSheet('msgSheet',true);
+}
+function closeMsgSheet(){showSheet('msgSheet',false);msgTarget=null;}
+
+function msgCopy(){
+  if(!msgTarget)return;
+  const txt=msgTarget.text||'';
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('Copy ho gaya')).catch(()=>toast('Copy fail'));
+  }else{
+    const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('Copy ho gaya');}catch(_){toast('Copy fail');}
+    ta.remove();
+  }
+  closeMsgSheet();
+}
+
+function msgEdit(){
+  if(!msgTarget)return;
+  const t=document.getElementById('editText');
+  if(t)t.value=msgTarget.text||'';
+  closeMsgSheet();
+  showSheet('editModal',true);
+}
+function closeEdit(){showSheet('editModal',false);}
+
+async function saveEdit(){
+  if(!msgTarget)return;
+  const t=document.getElementById('editText');
+  const val=(t?t.value:'').trim();
+  if(!val){toast('Khali message save nahi hoga');return;}
+  const mid=msgTarget.id,old=msgTarget;
+  const {error}=await sb.from('messages').update({content:val}).eq('id',mid).eq('sender_id',me.id);
+  if(error){toast('Edit failed: '+error.message);return;}
+  old.text=val;
+  closeEdit();
+  if(activeChat)renderMessages(activeChat);
+  renderChatList();
+  toast('Message edit ho gaya');
+}
+
+async function msgDeleteBoth(){
+  if(!msgTarget)return;
+  const mid=msgTarget.id;
+  const {error}=await sb.from('messages').delete().eq('id',mid).eq('sender_id',me.id);
+  if(error){toast('Delete failed: '+error.message);return;}
+  Object.keys(State.threads).forEach(k=>{State.threads[k]=State.threads[k].filter(x=>String(x.id)!==String(mid));});
+  closeMsgSheet();
+  if(activeChat)renderMessages(activeChat);
+  renderChatList();
+  toast('Dono ke chat se delete ho gaya');
+}
+
+/* long-press ya right-click -> sheet */
+(function(){
+  const box=document.getElementById('messages');
+  if(!box)return;
+  let timer=null,sx=0,sy=0,moved=false;
+  const openEl=el=>{if(el.dataset.mid)openMsgSheet(el.dataset.mid);};
+  box.addEventListener('contextmenu',e=>{
+    const el=e.target.closest('[data-mid]');if(!el)return;
+    e.preventDefault();openEl(el);
+  });
+  box.addEventListener('touchstart',e=>{
+    const el=e.target.closest('[data-mid]');if(!el||!e.touches[0])return;
+    moved=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+    timer=setTimeout(()=>{if(!moved)openEl(el);},500);
+  },{passive:true});
+  box.addEventListener('touchmove',e=>{
+    if(!e.touches[0])return;
+    if(Math.abs(e.touches[0].clientX-sx)>10||Math.abs(e.touches[0].clientY-sy)>10)moved=true;
+  },{passive:true});
+  const clr=()=>{clearTimeout(timer);timer=null;};
+  box.addEventListener('touchend',clr);
+  box.addEventListener('touchcancel',clr);
+})();
+
+/* header ⋮ menu */
+const chatMenuBtnEl=document.getElementById('chatMenuBtn');
+const chatMenuBoxEl=document.getElementById('chatMenu');
+if(chatMenuBtnEl&&chatMenuBoxEl){
+  chatMenuBtnEl.onclick=e=>{e.stopPropagation();chatMenuBoxEl.classList.toggle('hidden');};
+  document.addEventListener('click',()=>chatMenuBoxEl.classList.add('hidden'));
+}
+function closeChatMenu(){if(chatMenuBoxEl)chatMenuBoxEl.classList.add('hidden');}
+
+async function doBlock(){
+  if(!activeChat)return;
+  closeChatMenu();
+  const tries=[{blocker_id:me.id,blocked_id:activeChat},{user_id:me.id,blocked_user:activeChat}];
+  for(const r of tries){
+    const {error}=await sb.from('blocked_users').insert(r);
+    if(!error){toast('User block ho gaya');return;}
+  }
+  toast('Block failed: blocked_users table/columns check karo');
+}
+
+async function doReport(){
+  if(!activeChat)return;
+  closeChatMenu();
+  const {error}=await sb.from('reports').insert({reporter_id:me.id,reported_id:activeChat,reason:'Reported from chat'});
+  toast(error?'Report failed: '+error.message:'Report bhej diya');
+}
+
+async function doFollow(){
+  if(!activeChat)return;
+  closeChatMenu();
+  let {error}=await sb.from('follows').insert({follower_id:me.id,following_id:activeChat});
+  if(error)({error}=await sb.from('contacts').insert({user_id:me.id,friend_id:activeChat}));
+  toast(error?'Follow failed: '+error.message:'Follow ho gaya');
+  }
 init();
 </script>
   <div class="sheet" id="msgSheet" style="display:none" onclick="if(event.target===this)closeMsgSheet()">
