@@ -766,12 +766,12 @@ const {data,error}=await sb.from('messages')
     .insert({
       sender_id:me.id,
       receiver_id:activeChat,
-      content:`<img src="${publicUrl}" width="200">`,
-      type:'image'
+      content:'',
+      type:'image',
+      extra:publicUrl
     })
     .select()
     .single();
-
   if(error){
     toast('Send failed: '+error.message);
     return;
