@@ -937,6 +937,25 @@ document.getElementById('messages').addEventListener('click',function(e){
 
 init();
 </script>
+  <div class="sheet" id="msgSheet" style="display:none" onclick="if(event.target===this)closeMsgSheet()">
+  <div class="sheet-box">
+    <div class="handle"></div>
+    <button style="display:none"></button>
+    <button onclick="msgCopy()">📋 Copy</button>
+    <button onclick="msgEdit()">✏️ Edit</button>
+    <button class="danger" onclick="msgDeleteBoth()">🗑️ Delete for both</button>
+    <button class="cancel" onclick="closeMsgSheet()">Cancel</button>
+  </div>
+</div>
+<div class="sheet" id="editModal" style="display:none">
+  <div class="edit-box">
+    <textarea id="editText" placeholder="Message likho…"></textarea>
+    <div class="row-btns">
+      <button class="cancel" onclick="closeEdit()">Cancel</button>
+      <button class="save" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
 <div class="img-viewer hidden" id="imgViewer" onclick="closeImageViewer()">
   <button class="close" onclick="event.stopPropagation();closeImageViewer()">✕</button>
   <img id="viewerImg" src="" alt="">
