@@ -634,7 +634,8 @@ function renderChatList(){
   .sort((a,b)=>{const la=a.arr[a.arr.length-1]?.timestamp||0,lb=b.arr[b.arr.length-1]?.timestamp||0;return lb-la;});
   if(!entries.length){$('chatList').innerHTML='<div class="empty">Your inbox is fresh! Search an ID above to start chatting.</div>';return;}
   $('chatList').innerHTML=entries.map(e=>{
-    const last=e.arr[e.arr.length-1];const unread=e.arr.filter(m=>!m.read&&m.sender!=='me').length;
+    const last=e.arr[e.arr.length-1];
+    const unread=(activeChat===e.uid)?0:e.arr.filter(m=>m.sender!=='me'&&(m.read===false||m.read===null||m.read===undefined)).length;
     const p=presenceOf(e.uid);
     const prev=(last.type==='sticker'||last.type==='animated_sticker')?'Sticker':(last.type==='image'?'Photo':(last.type==='gift'?'Gift sent':last.text));
     const preview=p.status==='online'?'Online':prev;
