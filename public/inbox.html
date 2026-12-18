@@ -1026,13 +1026,18 @@ async function msgDeleteBoth(){
 })();
 
 /* header ⋮ menu */
-const chatMenuBtnEl=document.getElementById('chatMenuBtn');
 const chatMenuBoxEl=document.getElementById('chatMenu');
-if(chatMenuBtnEl&&chatMenuBoxEl){
-  chatMenuBtnEl.onclick=e=>{e.stopPropagation();chatMenuBoxEl.classList.toggle('hidden');};
-  document.addEventListener('click',()=>chatMenuBoxEl.classList.add('hidden'));
+function toggleChatMenu(e){
+  if(e){e.stopPropagation();e.preventDefault();}
+  if(chatMenuBoxEl)chatMenuBoxEl.classList.toggle('hidden');
 }
+document.addEventListener('click',e=>{
+  if(chatMenuBoxEl&&!chatMenuBoxEl.contains(e.target))chatMenuBoxEl.classList.add('hidden');
+});
 function closeChatMenu(){if(chatMenuBoxEl)chatMenuBoxEl.classList.add('hidden');}
+function blockUser(){return doBlock();}
+function reportUser(){return doReport();}
+function followUser(){return doFollow();}
 
 async function doBlock(){
   if(!activeChat)return;
