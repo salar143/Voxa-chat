@@ -1029,41 +1029,139 @@ async function msgDeleteBoth(){
 const chatMenuBoxEl=document.getElementById('chatMenu');
 function toggleChatMenu(e){
   if(e){e.stopPropagation();e.preventDefault();}
-  if(chatMenuBoxEl)chatMenuBoxEl.classList.toggle('hidden');
+  if(!chatMenuBoxEl)return;
+  updateMenuState();
+  chatMenuBoxEl.classList.toggle('hidden');
 }
 document.addEventListener('click',e=>{
   if(chatMenuBoxEl&&!chatMenuBoxEl.contains(e.target))chatMenuBoxEl.classList.add('hidden');
 });
 function closeChatMenu(){if(chatMenuBoxEl)chatMenuBoxEl.classList.add('hidden');}
-function blockUser(){return doBlock();}
-function reportUser(){return doReport();}
-function followUser(){return doFollow();}
+
+/* real state: block / report / follow */
+State.iBlocked=State.iBlocked||new Set();
+State.blockedMe=State.blockedMe||new Set();
+State.reported=State.reported||new Set();
+State.following=State.following||new Set();
+function isBlocked(uid){return State.iBlocked.has(uid)||State.blockedMe.has(uid);}
+
+async function loadRel(){
+  State.iBlocked=new Set();
+  State.blockedMe=new Set();
+  State.reported=new Set();
+  State.following=new Set();
+  const [b1,b2,r,f]=await Promise.all([
+    sb.from('blocked_users').select('*').eq('blocker_id',me.id),
+    sb.from('blocked_users').select('*').eq('blocked_id',me.id),
+    sb.from('reports').select('*').eq('reporter_id',me.id),
+    sb.from('follows').select('*').eq('follower_id',me.id)
+  ]);
+  (b1.data||[]).forEach(x=>State.iBlocked.add(x.blocked_id||x.blocked_user));
+  (b2.data||[]).forEach(x=>State.blockedMe.add(x.blocker_id||x.user_id));
+  (r.data||[]).forEach(x=>State.reported.add(x.reported_id));
+  (f.data||[]).forEach(x=>State.following.add(x.following_id));
+  Object.keys(State.threads).forEach(uid=>{if(isBlocked(uid))delete State.threads[uid];});
+  if(activeChat&&isBlocked(activeChat))closeChat();
+}
+
+function updateMenuState(){
+  const blocked=activeChat&&State.iBlocked.has(activeChat);
+  const reported=activeChat&&State.reported.has(activeChat);
+  const following=activeChat&&State.following.has(activeChat);
+  const lb=document.getElementById('lblBlock');
+  const lr=document.getElementById('lblReport');
+  const lf=document.getElementById('lblFollow');
+  if(lb)lb.textContent=blocked?'Unblock':'Block';
+  if(lr)lr.textContent=reported?'Reported':'Report';
+  if(lf)lf.textContent=following?'Following':'Follow';
+}
 
 async function doBlock(){
   if(!activeChat)return;
+  const uid=activeChat;
   closeChatMenu();
-  const tries=[{blocker_id:me.id,blocked_id:activeChat},{user_id:me.id,blocked_user:activeChat}];
+  if(State.iBlocked.has(uid)){
+    let {error}=await sb.from('blocked_users').delete().eq('blocker_id',me.id).eq('blocked_id',uid);
+    if(error)({error}=await sb.from('blocked_users').delete().eq('user_id',me.id).eq('blocked_user',uid));
+    if(error){toast('Unblock failed: '+error.message);return;}
+    State.iBlocked.delete(uid);
+    toast('Unblock ho gaya');
+    renderChatList();
+    updateMenuState();
+    return;
+  }
+  const tries=[{blocker_id:me.id,blocked_id:uid},{user_id:me.id,blocked_user:uid}];
+  let ok=false,lastErr=null;
   for(const r of tries){
     const {error}=await sb.from('blocked_users').insert(r);
-    if(!error){toast('User block ho gaya');return;}
+    if(!error||error.code==='23505'){ok=true;break;}
+    lastErr=error;
   }
-  toast('Block failed: blocked_users table/columns check karo');
+  if(!ok){toast('Block failed: '+(lastErr?lastErr.message:''));return;}
+  State.iBlocked.add(uid);
+  toast('User block ho gaya');
+  closeChat();
 }
 
 async function doReport(){
   if(!activeChat)return;
+  const uid=activeChat;
   closeChatMenu();
-  const {error}=await sb.from('reports').insert({reporter_id:me.id,reported_id:activeChat,reason:'Reported from chat'});
-  toast(error?'Report failed: '+error.message:'Report bhej diya');
+  if(State.reported.has(uid)){toast('Pehle hi report kar chuke ho');return;}
+  const {error}=await sb.from('reports').insert({reporter_id:me.id,reported_id:uid,reason:'Reported from chat'});
+  if(error&&error.code!=='23505'){toast('Report failed: '+error.message);return;}
+  State.reported.add(uid);
+  toast('Report bhej diya');
+  updateMenuState();
 }
 
 async function doFollow(){
   if(!activeChat)return;
+  const uid=activeChat;
   closeChatMenu();
-  let {error}=await sb.from('follows').insert({follower_id:me.id,following_id:activeChat});
-  if(error)({error}=await sb.from('contacts').insert({user_id:me.id,friend_id:activeChat}));
-  toast(error?'Follow failed: '+error.message:'Follow ho gaya');
+  if(State.following.has(uid)){
+    const {error}=await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',uid);
+    if(error){toast('Unfollow failed: '+error.message);return;}
+    State.following.delete(uid);
+    toast('Unfollow ho gaya');
+    updateMenuState();
+    return;
   }
+  const {error}=await sb.from('follows').insert({follower_id:me.id,following_id:uid});
+  if(error&&error.code!=='23505'){toast('Follow failed: '+error.message);return;}
+  State.following.add(uid);
+  toast('Follow ho gaya');
+  updateMenuState();
+}
+
+function blockUser(){return doBlock();}
+function reportUser(){return doReport();}
+function followUser(){return doFollow();}
+
+/* block guards + init hook */
+const _baseInit=init;
+init=async()=>{
+  await _baseInit();
+  await loadRel();
+  renderChatList();
+  updateMenuState();
+};
+const _baseSendMsg=sendMsg;
+sendMsg=async()=>{
+  if(activeChat&&isBlocked(activeChat)){toast('Ye user blocked hai. Message nahi ja sakta.');return;}
+  return _baseSendMsg();
+};
+const _baseAddMessage=addMessage;
+addMessage=function(m,silent){
+  const other=m.sender_id===me.id?m.receiver_id:m.sender_id;
+  if(isBlocked(other))return;
+  return _baseAddMessage(m,silent);
+};
+const _baseOpenChat=openChat;
+openChat=async function(uid){
+  if(isBlocked(uid)){toast('Ye user blocked hai');return;}
+  return _baseOpenChat(uid);
+};
 init();
 </script>
 <div class="sheet" id="msgSheet" style="display:none" onclick="if(event.target===this)closeMsgSheet()">
