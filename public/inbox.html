@@ -264,12 +264,12 @@ svg{display:inline-block;vertical-align:middle}
       <div class="title">
         <div class="nm" id="chatName" onclick="viewProfile()">User</div>
       </div>
-     <button class="menu" onclick="toggleChatMenu(event)">⋮</button>
+           <button class="menu" onclick="toggleChatMenu(event)">⋮</button>
     </div>
     <div class="chat-menu hidden" id="chatMenu">
-      <button onclick="blockUser()">🚫 Block</button>
-      <button onclick="reportUser()">⚠️ Report</button>
-      <button onclick="followUser()">➕ Follow</button>
+      <button onclick="blockUser()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span id="lblBlock">Block</span></button>
+      <button onclick="reportUser()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/></svg><span id="lblReport">Report</span></button>
+      <button onclick="followUser()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M19 8v6M16 11h6"/></svg><span id="lblFollow">Follow</span></button>
     </div>
   </div>
   <div id="messages"></div>
