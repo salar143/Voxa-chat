@@ -655,14 +655,31 @@ function renderChatList(){
     });
   });
 }
-function renderContacts(){
+async function renderContacts(){
   const box=$('contactsView');
+  box.innerHTML='<div style="color:#a78bfa;font-size:12px;padding:10px">Loading…</div>';
+  const byId=id=>State.users.find(u=>String(u.id)===String(id));
+  let following=[],followers=[],friends=[];
+  try{
+    const [f1,f2,fr]=await Promise.all([
+      sb.from('follows').select('following_id').eq('follower_id',me.id),
+      sb.from('follows').select('follower_id').eq('following_id',me.id),
+      sb.from('contacts').select('friend_id').eq('user_id',me.id)
+    ]);
+    following=(f1.data||[]).map(r=>byId(r.following_id)).filter(Boolean);
+    followers=(f2.data||[]).map(r=>byId(r.follower_id)).filter(Boolean);
+    friends=(fr.data||[]).map(r=>byId(r.friend_id)).filter(Boolean);
+  }catch(e){}
   box.innerHTML='';
-  const groups={};
-  State.users.forEach(u=>{const g=u.name[0].toUpperCase();(groups[g]=groups[g]||[]).push(u);});
-  Object.keys(groups).sort().forEach(g=>{
-    const acc=document.createElement('div');acc.className='acc';
-    acc.innerHTML=`<div class="acc-head"><div class="nm">${g}</div><div class="ar">▾</div></div><div class="acc-body">${groups[g].map(u=>`<div class="u" onclick="openChat('${u.id}')"><div class="av" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${avatarOf(u)}${presenceBadge(u)}</div><div onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${esc(u.name)}</div></div>`).join('')}</div>`;
+  const sections=[
+    {title:'Friends',list:friends,open:true},
+    {title:'Following',list:following,open:false},
+    {title:'Followers',list:followers,open:false}
+  ];
+  sections.forEach(sec=>{
+    const acc=document.createElement('div');acc.className='acc'+(sec.open?' open':'');
+    const rows=sec.list.length?sec.list.map(u=>`<div class="u" onclick="openChat('${u.id}')"><div class="av" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${avatarOf(u)}${presenceBadge(u)}</div><div onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${esc(u.name)}</div></div>`).join(''):'<div style="padding:10px 14px;color:#a78bfa;font-size:12px">Koi nahi</div>';
+    acc.innerHTML=`<div class="acc-head"><div class="nm">${sec.title} <span style="color:#a78bfa;font-weight:500">(${sec.list.length})</span></div><div class="ar">▾</div></div><div class="acc-body">${rows}</div>`;
     acc.querySelector('.acc-head').onclick=()=>acc.classList.toggle('open');
     box.appendChild(acc);
   });
