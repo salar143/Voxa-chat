@@ -621,13 +621,40 @@ function openFeature(n){if(n==='Voice Party'){location.href='party.html';}else{t
 function joinRoom(r){location.href='party.html';}
 function render(){renderRecommend();renderChatList();renderOnline();renderContacts();renderStickerTab();}
 function presenceBadge(u){const p=presenceOf(u.id);if(p.status==='online')return '<span class="dot"></span>';return '';}
+function onlineNow(){
+  return State.users.filter(u=>u.isOnline)
+    .sort((a,b)=>new Date(b.last_active||0)-new Date(a.last_active||0));
+}
+function bubbleHtml(u){
+  return `<div class="bubble" onclick="openChat('${u.id}')"><div class="ring" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${avatarOf(u)}<span class="dot"></span></div><div class="bubble-name" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${esc(u.name)}</div></div>`;
+}
 function renderRecommend(){
-  const us=State.users.filter(u=>u.isOnline).slice(0,10);
-  $('recommendBubbles').innerHTML=us.map(u=>`<div class="bubble" onclick="openChat('${u.id}')"><div class="ring" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${avatarOf(u)}${presenceBadge(u)}</div><div class="bubble-name" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${esc(u.name)}</div></div>`).join('');
+  const us=onlineNow().slice(0,10);
+  $('recommendBubbles').innerHTML=us.length?us.map(bubbleHtml).join(''):'<div style="color:#a78bfa;font-size:12px;padding:6px 2px">Abhi koi online nahi</div>';
 }
 function renderOnline(){
-  const us=State.users.filter(u=>u.isOnline).slice(0,10);
-  $('onlineBubbles').innerHTML=us.map(u=>`<div class="bubble" onclick="openChat('${u.id}')"><div class="ring" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${avatarOf(u)}${presenceBadge(u)}</div><div class="bubble-name" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${esc(u.name)}</div></div>`).join('');
+  const us=onlineNow().slice(0,10);
+  $('onlineBubbles').innerHTML=us.length?us.map(bubbleHtml).join(''):'<div style="color:#a78bfa;font-size:12px;padding:6px 2px">Abhi koi online nahi</div>';
+}
+async function refreshPresence(){
+  if(!me)return;
+  try{
+    await sb.from('profiles').update({last_active:new Date().toISOString()}).eq('id',me.id);
+    const {data}=await sb.from('profiles').select('id,last_active').neq('id',me.id);
+    if(data){
+      const map={};data.forEach(r=>{map[r.id]=r.last_active;});
+      State.users.forEach(u=>{
+        if(map[u.id]!==undefined)u.last_active=map[u.id];
+        u.isOnline=!!(u.last_active&&Date.now()-new Date(u.last_active).getTime()<5*60*1000);
+      });
+    }
+  }catch(e){}
+  renderRecommend();renderOnline();renderChatList();
+}
+if(!window.__voxaPresence){
+  window.__voxaPresence=setInterval(refreshPresence,20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPresence();});
+  setTimeout(refreshPresence,1500);
 }
 function renderChatList(){
   const entries=Object.entries(State.threads).map(([uid,arr])=>({uid,arr,user:State.users.find(u=>u.id===uid)||{name:'User',dp:'👤'}}))
