@@ -715,6 +715,9 @@ function renderMessages(uid){
       const cap=captionOf(m);
       return sep+`<div class="msg ${m.sender==='me'?'me':''}" data-mid="${m.id}">${av}<div>${cap?'<div class="bubble">'+esc(cap)+'</div>':''}<img class="msg-img" src="${esc(imgSrcOf(m))}" onclick="event.stopPropagation();openImageViewer(this.src)">${tickHtml(m)}</div></div>`;
     }
+        if(m.type==='voice'){
+      return sep+`<div class="msg ${m.sender==='me'?'me':''}" data-mid="${m.id}">${av}<div><div class="bubble" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg><audio src="${esc(m.extra)}" controls preload="metadata" style="height:32px;max-width:170px"></audio></div>${tickHtml(m)}</div></div>`;
+        }
     if(m.type==='gift'){
       return sep+`<div class="msg ${m.sender==='me'?'me':''}" data-mid="${m.id}">${av}<div class="bubble">🎁 ${esc(m.text)}</div></div>`;
     }
