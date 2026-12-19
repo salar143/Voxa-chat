@@ -869,50 +869,196 @@ function startVoice(){
   sb.from('profiles').update({current_party_room:me.id}).eq('id',me.id);
 }
 
-function startCall(){
-  if(!activeChat)return;
-  const u=State.users.find(x=>x.id===activeChat);
-  $('callName').textContent='Calling '+u.name;
-  $('callStatus').textContent='Connecting Audio Channel';
-  $('callOverlay').classList.remove('hidden');
-  $('endCallBtn').style.display='block';
-  $('acceptCallBtn').style.display='none';
-  $('rejectCallBtn').style.display='none';
-  sb.from('call_signals').insert({from_user:me.id,to_user:activeChat,type:'ring'});
+/* ===== REAL VOICE CALL (WebRTC + broadcast signaling + ringtone) ===== */
+let pc=null,localStream=null,callPeer=null,callRole=null,callId=null,callRing=null,callTimerInt=null,callIceQ=[],callCh=null,callListenReady=false;
+const CALL_RTC={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]};
+
+function tone(freq,dur,when,vol){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  try{
+    const ctx=new AC();
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';o.frequency.value=freq;g.gain.value=vol||0.15;
+    o.connect(g);g.connect(ctx.destination);
+    const t=ctx.currentTime+(when||0);
+    o.start(t);o.stop(t+dur);
+    setTimeout(()=>{try{ctx.close();}catch(_){}},(dur+(when||0)+0.4)*1000);
+  }catch(_){}
+}
+function startRing(kind){
+  stopRing();
+  const beat=()=>{
+    if(kind==='incoming'){tone(660,0.35,0,0.22);tone(660,0.35,0.5,0.22);}
+    else {tone(440,0.4,0,0.08);}
+  };
+  beat();
+  callRing=setInterval(beat,kind==='incoming'?1800:3000);
+  if(kind==='incoming'&&navigator.vibrate){try{navigator.vibrate([400,300,400,300,400]);}catch(_){}}
+}
+function stopRing(){
+  if(callRing){clearInterval(callRing);callRing=null;}
+  if(navigator.vibrate){try{navigator.vibrate(0);}catch(_){}}
 }
 
-function handleSignal(s){
-  if(s.type==='ring'){
-    const u=State.users.find(x=>x.id===s.from_user);
-    $('callName').textContent='Incoming call from '+u.name;
-    $('callStatus').textContent='Incoming Voice Call';
-    $('callOverlay').classList.remove('hidden');
-    $('acceptCallBtn').style.display='block';
-    $('rejectCallBtn').style.display='block';
-    $('endCallBtn').style.display='none';
-  }
+function setupCallListen(){
+  if(callListenReady||!me)return;
+  callListenReady=true;
+  callCh=sb.channel('voxa-call-'+me.id);
+  callCh.on('broadcast',{event:'sig'},e=>onCallSig(e&&e.payload));
+  callCh.subscribe();
 }
-
-function acceptCall(){
+function ringSend(to,msg){
+  if(!to)return;
+  const cid=callId;
+  const ch=sb.channel('voxa-call-'+to);
+  ch.subscribe(st=>{
+    if(st==='SUBSCRIBED'){
+      ch.send({type:'broadcast',event:'sig',payload:Object.assign({},msg,{from:me.id,callId:cid})})
+        .then(()=>{setTimeout(()=>{try{sb.removeChannel(ch);}catch(_){}} ,1500);})
+        .catch(()=>{});
+    }
+  });
+}
+function onCallConnected(){
+  if(callTimerInt)return;
+  stopRing();
   $('callStatus').textContent='Connected';
   $('acceptCallBtn').style.display='none';
   $('rejectCallBtn').style.display='none';
   $('endCallBtn').style.display='block';
+  $('muteBtn').style.display='block';
+  const t0=Date.now();
+  callTimerInt=setInterval(()=>{
+    const s=Math.floor((Date.now()-t0)/1000);
+    $('callTimer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  },1000);
+}
+function cleanupCall(){
+  stopRing();
+  if(callTimerInt){clearInterval(callTimerInt);callTimerInt=null;}
+  if(pc){try{pc.onicecandidate=null;pc.ontrack=null;pc.onconnectionstatechange=null;pc.close();}catch(_){} pc=null;}
+  if(localStream){try{localStream.getTracks().forEach(t=>t.stop());}catch(_){} localStream=null;}
+  const a=$('remoteAudio'); if(a){try{a.srcObject=null;}catch(_){}}
+  $('callOverlay').classList.add('hidden');
+  $('callTimer').textContent='';
+  $('muteBtn').textContent='🎙️';
+  callPeer=null;callRole=null;callId=null;callIceQ=[];window._pendingOffer=null;
+}
+async function callSetupPC(){
+  pc=new RTCPeerConnection(CALL_RTC);
+  pc.onicecandidate=e=>{ if(e.candidate&&callPeer)ringSend(callPeer,{kind:'ice',candidate:e.candidate}); };
+  pc.ontrack=e=>{
+    const a=$('remoteAudio');
+    if(a){a.srcObject=e.streams[0]||new MediaStream([e.track]);a.play().catch(()=>{});}
+  };
+  pc.onconnectionstatechange=()=>{
+    if(!pc)return;
+    if(pc.connectionState==='connected')onCallConnected();
+  };
+}
+
+async function startCall(){
+  if(!activeChat){toast('Pehle chat kholo');return;}
+  if(pc||callRole){toast('Call already chal rahi hai');return;}
+  const uid=activeChat;
+  const u=State.users.find(x=>x.id===uid);
+  callPeer=uid;callRole='caller';callId=Date.now()+'-'+me.id;callIceQ=[];
+  $('callName').textContent='Calling '+(u?u.name:'User');
+  $('callStatus').textContent='Ringing…';
+  $('callTimer').textContent='';
+  $('callOverlay').classList.remove('hidden');
+  $('endCallBtn').style.display='block';
+  $('acceptCallBtn').style.display='none';
+  $('rejectCallBtn').style.display='none';
+  $('muteBtn').style.display='none';
+  startRing('outgoing');
+  try{ localStream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(err){ toast('Mic permission chahiye'); ringSend(uid,{kind:'end'}); cleanupCall(); return; }
+  await callSetupPC();
+  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  const offer=await pc.createOffer({offerToReceiveAudio:true});
+  await pc.setLocalDescription(offer);
+  ringSend(uid,{kind:'offer',sdp:offer.sdp});
+}
+
+async function onCallSig(p){
+  try{
+    if(!p||!p.from||p.from===me.id)return;
+    if(p.kind==='offer'){
+      if(pc||callRole){ringSend(p.from,{kind:'busy',callId:p.callId});return;}
+      callPeer=p.from;callId=p.callId;callRole='callee';callIceQ=[];
+      const u=State.users.find(x=>x.id===p.from);
+      $('callName').textContent='Incoming call from '+(u?u.name:'User');
+      $('callStatus').textContent='Incoming Voice Call';
+      $('callTimer').textContent='';
+      $('acceptCallBtn').style.display='block';
+      $('rejectCallBtn').style.display='block';
+      $('endCallBtn').style.display='none';
+      $('muteBtn').style.display='none';
+      $('callOverlay').classList.remove('hidden');
+      window._pendingOffer=p.sdp;
+      startRing('incoming');
+      return;
+    }
+    if(callPeer&&p.from!==callPeer)return;
+    if(p.callId&&callId&&p.callId!==callId)return;
+    if(p.kind==='answer'){
+      if(!pc||callRole!=='caller')return;
+      await pc.setRemoteDescription({type:'answer',sdp:p.sdp});
+      for(const c of callIceQ){try{await pc.addIceCandidate(c);}catch(_){}}
+      callIceQ=[];
+      $('callStatus').textContent='Connecting…';
+      return;
+    }
+    if(p.kind==='ice'){
+      if(pc&&pc.remoteDescription&&pc.remoteDescription.type){try{await pc.addIceCandidate(p.candidate);}catch(_){}}
+      else callIceQ.push(p.candidate);
+      return;
+    }
+    if(p.kind==='reject'){toast('Call reject ho gayi');cleanupCall();return;}
+    if(p.kind==='busy'){toast('User busy hai');cleanupCall();return;}
+    if(p.kind==='end'){toast('Call end ho gayi');cleanupCall();return;}
+  }catch(err){console.error('call sig error',err);}
+}
+
+async function acceptCall(){
+  if(!callPeer||callRole!=='callee'||!window._pendingOffer)return;
+  stopRing();
+  try{ localStream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(err){ toast('Mic permission chahiye'); ringSend(callPeer,{kind:'reject'}); cleanupCall(); return; }
+  await callSetupPC();
+  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  await pc.setRemoteDescription({type:'offer',sdp:window._pendingOffer});
+  window._pendingOffer=null;
+  for(const c of callIceQ){try{await pc.addIceCandidate(c);}catch(_){}}
+  callIceQ=[];
+  const ans=await pc.createAnswer();
+  await pc.setLocalDescription(ans);
+  ringSend(callPeer,{kind:'answer',sdp:ans.sdp});
+  $('callStatus').textContent='Connecting…';
+  $('acceptCallBtn').style.display='none';
+  $('rejectCallBtn').style.display='none';
+}
+
+function toggleMute(){
+  if(!localStream)return;
+  const t=localStream.getAudioTracks()[0];
+  if(!t)return;
+  t.enabled=!t.enabled;
+  $('muteBtn').textContent=t.enabled?'🎙️':'🔇';
 }
 
 function rejectCall(){
-  $('callOverlay').classList.add('hidden');
-  sb.from('call_signals').insert({from_user:me.id,to_user:activeChat,type:'reject'});
+  if(callPeer)ringSend(callPeer,{kind:'reject'});
+  cleanupCall();
 }
 
 function endCall(){
-  $('callOverlay').classList.add('hidden');
-  sb.from('call_signals').insert({from_user:me.id,to_user:activeChat,type:'end'});
-
-  // Party room se exit — status clear
-  sb.from('profiles').update({current_party_room:null}).eq('id',me.id);
+  if(callPeer)ringSend(callPeer,{kind:'end'});
+  cleanupCall();
 }
-
+function handleSignal(){}
 function teleport(){
   location.href='party.html';
 }
