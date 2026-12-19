@@ -1311,6 +1311,66 @@ openChat=async function(uid){
   if(isBlocked(uid)){toast('Ye user blocked hai');return;}
   return _baseOpenChat(uid);
 };
+  /* ===== REAL VOICE MESSAGE (hold-to-record) ===== */
+let _rec=null,_recStream=null,_recChunks=[],_recStart=0,_recCancelled=false,_recActive=false,_recHolding=false,_recTo=null;
+const voiceBtn=document.getElementById('voiceBtn');
+function startRec(){
+  if(!activeChat){toast('Pehle chat kholo');return;}
+  if(_recActive)return;
+  _recTo=activeChat;_recChunks=[];_recCancelled=false;_recHolding=true;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    if(!_recHolding){stream.getTracks().forEach(t=>t.stop());return;}
+    _recStream=stream;_recActive=true;_recStart=Date.now();
+    const mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':(MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'');
+    try{ _rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream); }
+    catch(_){ _rec=new MediaRecorder(stream); }
+    _rec.ondataavailable=ev=>{if(ev.data&&ev.data.size)_recChunks.push(ev.data);};
+    _rec.onstop=onRecStop;
+    _rec.start();
+    if(voiceBtn)voiceBtn.style.background='#FF2A54';
+    toast('Recording… chhodne par send hoga');
+    if(!_recHolding)stopRec(false);
+  }).catch(()=>{toast('Mic permission chahiye');_recHolding=false;});
+}
+function stopRec(cancel){
+  _recHolding=false;
+  if(!_recActive||!_rec)return;
+  _recCancelled=!!cancel;
+  try{_rec.stop();}catch(_){}
+}
+async function onRecStop(){
+  _recActive=false;
+  const dur=Math.max(1,Math.round((Date.now()-_recStart)/1000));
+  const wasCancelled=_recCancelled;
+  const to=_recTo;
+  if(voiceBtn)voiceBtn.style.background='';
+  if(_recStream){try{_recStream.getTracks().forEach(t=>t.stop());}catch(_){} _recStream=null;}
+  if(wasCancelled){toast('Recording cancel');return;}
+  const blob=new Blob(_recChunks,{type:(_rec&&_rec.mimeType)||'audio/webm'});
+  _rec=null;_recChunks=[];
+  if(blob.size<800){toast('Bahut chhoti recording');return;}
+  toast('Voice note bhej rahe hain…');
+  const path='voice/'+me.id+'/'+Date.now()+'.webm';
+  const {error:upErr}=await sb.storage.from('chat-images').upload(path,blob,{contentType:blob.type});
+  if(upErr){toast('Voice upload failed: '+upErr.message);return;}
+  const {data:urlData}=sb.storage.from('chat-images').getPublicUrl(path);
+  const url=urlData&&urlData.publicUrl;
+  if(!url){toast('Voice URL nahi mila');return;}
+  const {data,error}=await sb.from('messages').insert({sender_id:me.id,receiver_id:to,content:String(dur),type:'voice',extra:url}).select().single();
+  if(error){toast('Voice send failed: '+error.message);return;}
+  addMessage(data);
+  toast('Voice note sent');
+}
+if(voiceBtn){
+  voiceBtn.addEventListener('pointerdown',e=>{e.preventDefault();startRec();});
+  window.addEventListener('pointerup',()=>stopRec(false));
+  window.addEventListener('pointercancel',()=>stopRec(true));
+}
+const _initBeforeCall=init;
+init=async()=>{
+  await _initBeforeCall();
+  setupCallListen();
+};
 init();
 </script>
 <div class="sheet" id="msgSheet" style="display:none" onclick="if(event.target===this)closeMsgSheet()">
