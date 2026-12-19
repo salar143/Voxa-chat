@@ -513,9 +513,12 @@ async function sendMsg(){
   addMessage(errorData);
   }
 async function markRead(uid){
-  await sb.from('messages').update({read:true}).match({sender_id:uid,receiver_id:me.id,read:false});
+  if(!uid||!me)return;
   (State.threads[uid]||[]).forEach(m=>{if(m.sender!=='me')m.read=true;});
   renderChatList();
+  const {error}=await sb.from('messages').update({read:true})
+    .eq('sender_id',uid).eq('receiver_id',me.id);
+  if(error)console.error('markRead failed:',error.message);
 }
 $('chatsTab').onclick=()=>{$('chatsView').classList.remove('hidden');$('contactsView').classList.add('hidden');$('searchResult').classList.add('hidden');$('notFound').textContent='';$('chatsTab').classList.add('active');$('contactsTab').classList.remove('active');};
 $('contactsTab').onclick=()=>{$('chatsView').classList.add('hidden');$('contactsView').classList.remove('hidden');$('chatsTab').classList.remove('active');$('contactsTab').classList.add('active');$('searchResult').classList.add('hidden');$('notFound').textContent='';renderContacts();};
