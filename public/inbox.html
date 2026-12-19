@@ -1371,6 +1371,64 @@ init=async()=>{
   await _initBeforeCall();
   setupCallListen();
 };
+  /* ===== PHONE BACK BUTTON: ek-ek feature back ===== */
+(function(){
+  const K='voxaInboxBack';
+  function shown(id){
+    const el=document.getElementById(id);
+    if(!el)return false;
+    const st=getComputedStyle(el);
+    return st.display!=='none'&&st.visibility!=='hidden';
+  }
+  if(!history.state||!history.state[K]) history.replaceState({[K]:'base'},'');
+  if(!history.state||history.state[K]!=='guard') history.pushState({[K]:'guard'},'');
+  let exiting=false;
+  function closeOne(){
+    if(shown('imgViewer')){closeImageViewer();return true;}
+    if(shown('storeModal')){closeStore();return true;}
+    if(shown('giftModal')){closeGifts();return true;}
+    if(shown('callOverlay')){
+      const rb=document.getElementById('rejectCallBtn'),ab=document.getElementById('acceptCallBtn');
+      if(rb&&ab&&rb.style.display!=='none'&&ab.style.display!=='none')rejectCall();
+      else endCall();
+      return true;
+    }
+    if(shown('msgSheet')){closeMsgSheet();return true;}
+    if(shown('editModal')){closeEdit();return true;}
+    const menu=document.getElementById('chatMenu');
+    if(menu&&!menu.classList.contains('hidden')){menu.classList.add('hidden');return true;}
+    if(shown('keyboard')){document.getElementById('keyboard').style.display='none';return true;}
+    const sr=document.getElementById('searchResult');
+    if(sr&&!sr.classList.contains('hidden')){
+      sr.classList.add('hidden');sr.innerHTML='';
+      const si=document.getElementById('idSearch');if(si)si.value='';
+      const nf=document.getElementById('notFound');if(nf)nf.textContent='';
+      return true;
+    }
+    const nf=document.getElementById('notFound');
+    if(nf&&nf.textContent.trim()){
+      nf.textContent='';
+      const si=document.getElementById('idSearch');if(si)si.value='';
+      return true;
+    }
+    if(shown('chatScreen')){closeChat();return true;}
+    const cv=document.getElementById('contactsView');
+    if(cv&&!cv.classList.contains('hidden')){
+      const ct=document.getElementById('chatsTab');if(ct)ct.click();
+      return true;
+    }
+    return false;
+  }
+  window.addEventListener('popstate',function(){
+    if(exiting)return;
+    if(closeOne()){
+      history.pushState({[K]:'guard'},'');
+    }else{
+      exiting=true;
+      history.back();
+    }
+  });
+})();
 init();
 </script>
 <div class="sheet" id="msgSheet" style="display:none" onclick="if(event.target===this)closeMsgSheet()">
