@@ -765,8 +765,7 @@ function renderMessages(uid){
       lastTs=ts;
     }
     .msg .avatar{overflow:hidden}
-.msg .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-    const me=m.sender==='me'?' me':'';
+const av=m.sender==='me'?'':'<div class="avatar" onclick="location.href=\'profile2.html?uid='+u.id+'\'">'+avatarOf(u)+'</div>';
     const tick=m.sender==='me'?tickHtml(m):'';
     const open='<div class="msg'+me+'" data-mid="'+m.id+'">'+av+'<div class="msg-body">';
     const close='</div></div>';
