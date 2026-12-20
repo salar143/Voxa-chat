@@ -753,29 +753,39 @@ function captionOf(m){
 function renderMessages(uid){
   const arr=State.threads[uid]||[];
   const u=State.users.find(x=>x.id===uid)||{name:'User',dp:'👤'};
-  let last='';
+  let lastTs=0;
   $('messages').innerHTML=arr.map(m=>{
-    const t=new Date(m.timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    const sep=t!==last?'<div class="time-sep">'+t+'</div>':'';
-    last=t;
-    const av=m.sender==='me'?'':'<div class="avatar" onclick="location.href=\'profile2.html?uid='+u.uid+'\'" style="cursor:pointer">'+avatarOf(u)+'</div>';
+    const raw=m.timestamp||m.created_at;
+    const dt=new Date(raw);
+    const ts=dt.getTime();
+    const label=isNaN(ts)?'':dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    let sep='';
+    if(!isNaN(ts)&&ts){
+      if(!lastTs||ts-lastTs>=60*60*1000){sep='<div class="time-sep">'+label+'</div>';}
+      lastTs=ts;
+    }
+    const av=m.sender==='me'?'':'<div class="avatar" onclick="location.href=\'profile2.html?uid='+u.id+'\'">'+(u.dp||'👤')+'</div>';
+    const me=m.sender==='me'?' me':'';
+    const tick=m.sender==='me'?tickHtml(m):'';
+    const open='<div class="msg'+me+'" data-mid="'+m.id+'">'+av+'<div class="msg-body">';
+    const close='</div></div>';
     if(m.type==='sticker'||m.type==='animated_sticker'){
-      return sep+`<div class="msg ${m.sender==='me'?'me':''}" data-mid="${m.id}">${av}<div class="bubble sticker-anim"><img src="${esc(m.extra)}" style="max-width:120px"></div></div>`;
+      return sep+open+'<div class="bubble sticker-anim"><img src="'+imgSrcOf(m)+'" style="max-width:120px;max-height:120px;display:block"></div>'+close;
     }
     if(m.type==='image'){
       const cap=captionOf(m);
-      return sep+`<div class="msg ${m.sender==='me'?'me':''}" data-mid="${m.id}">${av}<div>${cap?'<div class="bubble">'+esc(cap)+'</div>':''}<img class="msg-img" src="${esc(imgSrcOf(m))}" onclick="event.stopPropagation();openImageViewer(this.src)">${tickHtml(m)}</div></div>`;
+      return sep+open+'<div class="bubble"><img src="'+imgSrcOf(m)+'" style="max-width:100%;display:block;border-radius:10px">'+(cap?'<div style="margin-top:4px">'+cap+'</div>':'')+tick+'</div>'+close;
     }
-        if(m.type==='voice'){
-      return sep+`<div class="msg ${m.sender==='me'?'me':''}" data-mid="${m.id}">${av}<div><div class="bubble" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg><audio src="${esc(m.extra)}" controls preload="metadata" style="height:32px;max-width:170px"></audio></div>${tickHtml(m)}</div></div>`;
-        }
+    if(m.type==='voice'){
+      return sep+open+'<div class="bubble"><audio controls src="'+(imgSrcOf(m)||m.extra||'')+'"></audio>'+tick+'</div>'+close;
+    }
     if(m.type==='gift'){
-      return sep+`<div class="msg ${m.sender==='me'?'me':''}" data-mid="${m.id}">${av}<div class="bubble">🎁 ${esc(m.text)}</div></div>`;
+      return sep+open+'<div class="bubble">'+(m.extra||'🎁')+tick+'</div>'+close;
     }
-    return sep+`<div class="msg ${m.sender==='me'?'me':''}" data-mid="${m.id}">${av}<div><div class="bubble">${esc(m.text)}</div>${tickHtml(m)}</div></div>`;
+    return sep+open+'<div class="bubble">'+(m.text||m.content||'')+tick+'</div>'+close;
   }).join('');
   $('messages').scrollTop=$('messages').scrollHeight;
-  bindLongPress();
+  if(typeof bindLongPress==='function')bindLongPress();
 }
 
 // ✅ FIX 3 — Chat header name tap: real profile open
