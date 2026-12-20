@@ -764,7 +764,8 @@ function renderMessages(uid){
       if(!lastTs||ts-lastTs>=60*60*1000){sep='<div class="time-sep">'+label+'</div>';}
       lastTs=ts;
     }
-    const av=m.sender==='me'?'':'<div class="avatar" onclick="location.href=\'profile2.html?uid='+u.id+'\'">'+(u.dp||'👤')+'</div>';
+    .msg .avatar{overflow:hidden}
+.msg .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
     const me=m.sender==='me'?' me':'';
     const tick=m.sender==='me'?tickHtml(m):'';
     const open='<div class="msg'+me+'" data-mid="'+m.id+'">'+av+'<div class="msg-body">';
