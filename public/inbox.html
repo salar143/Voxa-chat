@@ -660,8 +660,11 @@ function renderRecommend(){
   $('recommendBubbles').innerHTML=us.length?us.map(bubbleHtml).join(''):'<div style="color:#a78bfa;font-size:12px;padding:6px 2px">Abhi koi online nahi</div>';
 }
 function renderOnline(){
-  const us=onlineNow().slice(0,10);
-  $('onlineBubbles').innerHTML=us.length?us.map(bubbleHtml).join(''):'<div style="color:#a78bfa;font-size:12px;padding:6px 2px">Abhi koi online nahi</div>';
+  const us=onlineNow().filter(u=>u.inRoom&&u.roomId).slice(0,10);
+  $('onlineBubbles').innerHTML=us.length?us.map(roomBubbleHtml).join(''):'<div style="color:#a78bfa;font-size:12px;padding:6px 2px">Abhi koi room me nahi</div>';
+}
+function roomBubbleHtml(u){
+  return `<div class="bubble" onclick="joinRoom('${u.roomId||''}')"><div class="ring" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${avatarOf(u)}${u.inRoom?'<span class="dot"></span>':''}</div><div class="bubble-name" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${esc(u.name)}</div></div>`;
 }
 async function refreshPresence(){
   if(!me)return;
