@@ -667,11 +667,16 @@ async function refreshPresence(){
   if(!me)return;
   try{
     await sb.from('profiles').update({last_active:new Date().toISOString()}).eq('id',me.id);
-    const {data}=await sb.from('profiles').select('id,last_active').neq('id',me.id);
+        const {data}=await sb.from('profiles').select('id,last_active,current_party_room').neq('id',me.id);
     if(data){
-      const map={};data.forEach(r=>{map[r.id]=r.last_active;});
+      const map={};data.forEach(r=>{map[r.id]=r;});
       State.users.forEach(u=>{
-        if(map[u.id]!==undefined)u.last_active=map[u.id];
+        const r=map[u.id];
+        if(r){
+          u.last_active=r.last_active;
+          u.inRoom=!!r.current_party_room;
+          u.roomId=r.current_party_room||null;
+        }
         u.isOnline=!!(u.last_active&&Date.now()-new Date(u.last_active).getTime()<5*60*1000);
       });
     }
