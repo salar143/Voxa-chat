@@ -797,6 +797,9 @@ const av=m.sender==='me'?'':'<div class="avatar" onclick="location.href=\'profil
     const tick=m.sender==='me'?tickHtml(m):'';
     const open='<div class="msg'+me+'" data-mid="'+m.id+'">'+av+'<div class="msg-body">';
     const close='</div></div>';
+    if(m.type==='call'){
+      return sep+open+'<div class="bubble call-log">📞 '+esc(m.text||'Voice call')+'</div>'+close;
+    }
     if(m.type==='sticker'||m.type==='animated_sticker'){
       return sep+open+'<div class="bubble sticker-anim"><img src="'+imgSrcOf(m)+'" style="max-width:120px;max-height:120px;display:block"></div>'+close;
     }
