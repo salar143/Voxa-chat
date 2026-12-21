@@ -507,10 +507,43 @@ async function markRead(uid){
   if(!uid||!me)return;
   (State.threads[uid]||[]).forEach(m=>{if(m.sender!=='me')m.read=true;});
   renderChatList();
-  const {error}=await sb.from('messages').update({read:true})
-    .eq('sender_id',uid).eq('receiver_id',me.id);
+  const {data,error}=await sb.from('messages').update({read:true})
+    .eq('sender_id',uid).eq('receiver_id',me.id).select('id');
   if(error)console.error('markRead failed:',error.message);
+  else if(!data||!data.length)console.log('markRead: no rows updated (check RLS policy)');
 }
+function onMsgUpdate(m){
+  if(!m||!m.id)return;
+  Object.keys(State.threads).forEach(k=>{
+    const arr=State.threads[k];
+    const i=arr.findIndex(x=>String(x.id)===String(m.id));
+    if(i<0)return;
+    const old=arr[i];
+    arr[i]={...old,read:m.read,text:m.content ?? m.text ?? old.text,extra:m.extra ?? old.extra};
+    if(activeChat===k)renderMessages(k);
+  });
+  renderChatList();
+}
+function removeMsgLocal(id){
+  Object.keys(State.threads).forEach(k=>{
+    State.threads[k]=State.threads[k].filter(x=>String(x.id)!==String(id));
+  });
+  if(activeChat)renderMessages(activeChat);
+  renderChatList();
+}
+async function syncSeen(){
+  if(!me||!activeChat)return;
+  const {data}=await sb.from('messages').select('id,read')
+    .eq('sender_id',me.id).eq('receiver_id',activeChat).eq('read',true);
+  if(!data||!data.length)return;
+  const ids=new Set(data.map(x=>String(x.id)));
+  let changed=false;
+  (State.threads[activeChat]||[]).forEach(m=>{
+    if(m.sender==='me'&&m.read!==true&&ids.has(String(m.id))){m.read=true;changed=true;}
+  });
+  if(changed)renderMessages(activeChat);
+}
+if(!window.__voxaSeenSync){window.__voxaSeenSync=setInterval(syncSeen,5000);}
 $('chatsTab').onclick=()=>{$('chatsView').classList.remove('hidden');$('contactsView').classList.add('hidden');$('searchResult').classList.add('hidden');$('notFound').textContent='';$('chatsTab').classList.add('active');$('contactsTab').classList.remove('active');};
 $('contactsTab').onclick=()=>{$('chatsView').classList.add('hidden');$('contactsView').classList.remove('hidden');$('chatsTab').classList.remove('active');$('contactsTab').classList.add('active');$('searchResult').classList.add('hidden');$('notFound').textContent='';renderContacts();};
 
