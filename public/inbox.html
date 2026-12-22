@@ -1434,7 +1434,19 @@ async function doFollow(){
   updateMenuState();
 }
 
-function blockUser(){return doBlock();}
+function blockUser(){
+  const uid=activeChat;
+  if(!uid)return;
+  const u=State.users.find(x=>x.id===uid);
+  const name=u?u.name:'User';
+  closeChatMenu();
+  if(State.iBlocked.has(uid)){
+    if(!confirm('Unblock '+name+'? Follow wapas ho jayega.'))return;
+  }else{
+    if(!confirm('Block '+name+'? Messages band ho jayenge, followers/following se hat jayega. Chat history rahegi.'))return;
+  }
+  return doBlock(uid);
+}
 function reportUser(){return doReport();}
 function followUser(){return doFollow();}
 
