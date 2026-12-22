@@ -733,7 +733,7 @@ async function renderContacts(){
     friends=(fr.data||[]).map(r=>byId(r.friend_id)).filter(Boolean);
   }catch(e){}
   box.innerHTML='';
-        const blocked=Array.from(State.iBlocked||[]).map(byId).filter(Boolean);
+            const blocked=Array.from(State.iBlocked||[]).map(byId).filter(Boolean);
     const secs=[
       {title:'Friends',list:friends},
       {title:'Followers',list:followers},
@@ -751,15 +751,6 @@ async function renderContacts(){
       acc.querySelector('.acc-head').onclick=()=>acc.classList.toggle('open');
       box.appendChild(acc);
     });
-}
-      const rows=sec.list.length?sec.list.map(u=>sec.blocked
-      ?`<div class="u"><div class="av" onclick="location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${avatarOf(u)}</div><div style="flex:1;cursor:pointer" onclick="location.href='profile2.html?uid=${u.uid}'"><div>${esc(u.name)}</div><div style="font-size:11px;color:#a78bfa">ID: ${esc(u.uid||'')}</div></div><button class="req-reject" onclick="event.stopPropagation();unblockFromList('${u.id}')">Unblock</button></div>`
-      :`<div class="u" onclick="openChat('${u.id}')"><div class="av" onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${avatarOf(u)}${presenceBadge(u)}</div><div onclick="event.stopPropagation();location.href='profile2.html?uid=${u.uid}'" style="cursor:pointer">${esc(u.name)}</div></div>`
-    ).join(''):'<div style="padding:10px 14px;color:#a78bfa;font-size:12px">Koi nahi</div>';
-    acc.innerHTML=`<div class="acc-head"><div class="nm">${sec.title} <span style="color:#a78bfa;font-weight:500">(${sec.list.length})</span></div><div class="ar">▾</div></div><div class="acc-body">${rows}</div>`;
-    acc.querySelector('.acc-head').onclick=()=>acc.classList.toggle('open');
-    box.appendChild(acc);
-  });
 }
 function pinChat(uid){State.pinned.push(uid);toast('Chat pinned');renderChatList();}
 function deleteChat(uid){delete State.threads[uid];toast('Chat deleted');renderChatList();}
@@ -987,7 +978,7 @@ function startVoice(){
 
 /* ===== REAL VOICE CALL (WebRTC + broadcast signaling + ringtone) ===== */
 let pc=null,localStream=null,callPeer=null,callRole=null,callId=null,callRing=null,callTimerInt=null,callIceQ=[],callCh=null,callListenReady=false;
-let callConnected=false,callStartedAt=0,callLogged=false;
+var callConnected=false,callStartedAt=0,callLogged=false;
 function fmtDur(s){s=Math.max(0,Math.floor(s||0));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 async function logCall(label){
   if(!callPeer||!me||callLogged)return;
