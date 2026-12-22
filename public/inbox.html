@@ -832,7 +832,7 @@ const av=m.sender==='me'?'':'<div class="avatar" onclick="location.href=\'profil
       return sep+open+'<div class="bubble">'+(m.extra||'🎁')+tick+'</div>'+close;
     }
     return sep+open+'<div class="bubble">'+(m.text||m.content||'')+tick+'</div>'+close;
-  }).join('');
+  }).join('')+(lastUnseenOut?'<div class="read" style="text-align:right;padding:0 8px 6px">Unseen ✓</div>':'');
   $('messages').scrollTop=$('messages').scrollHeight;
   if(typeof bindLongPress==='function')bindLongPress();
 }
