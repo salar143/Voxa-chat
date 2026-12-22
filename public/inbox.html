@@ -765,7 +765,7 @@ function tickHtml(m){
   if(m.sender!=='me')return '';
   return m.read?'<div class="read seen">✓✓</div>':'<div class="read">✓</div>';
 }
-function imgSrcOf(m){no
+function imgSrcOf(m){
   if(m.extra)return m.extra;
   const mm=String(m.text||'').match(/src="([^"]+)"/);
   return mm?mm[1]:'';
