@@ -1083,9 +1083,11 @@ async function callSetupPC(){
 async function startCall(){
   if(!activeChat){toast('Pehle chat kholo');return;}
   if(pc||callRole){toast('Call already chal rahi hai');return;}
+  if(isBlocked(activeChat)){toast('Ye user blocked hai. Call nahi ho sakti.');return;}
   const uid=activeChat;
   const u=State.users.find(x=>x.id===uid);
   callPeer=uid;callRole='caller';callId=Date.now()+'-'+me.id;callIceQ=[];
+  callConnected=false;callStartedAt=0;callLogged=false;
   $('callName').textContent='Calling '+(u?u.name:'User');
   $('callStatus').textContent='Ringing…';
   $('callTimer').textContent='';
