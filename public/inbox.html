@@ -1109,6 +1109,7 @@ async function startCall(){
 async function onCallSig(p){
   try{
     if(!p||!p.from||p.from===me.id)return;
+    if(isBlocked(p.from)){ringSend(p.from,{kind:'reject',callId:p.callId});return;}
     if(p.kind==='offer'){
       if(pc||callRole){ringSend(p.from,{kind:'busy',callId:p.callId});return;}
       callPeer=p.from;callId=p.callId;callRole='callee';callIceQ=[];
