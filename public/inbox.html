@@ -796,7 +796,7 @@ function renderMessages(uid){
   const arr=State.threads[uid]||[];
   const u=State.users.find(x=>x.id===uid)||{name:'User',dp:'👤'};
   let lastTs=0,lastSeenIdx=-1,lastUnseenOut=false;
-  arr.forEach((m,i)=>{if(m.sender==='me'){if(m.read===true)lastSeenIdx=i;else lastUnseenOut=true;}});
+  arr.forEach((m,i)=>{if(m.sender==='me'&&m.type!=='theme'){if(m.read===true)lastSeenIdx=i;else lastUnseenOut=true;}});
   $('messages').innerHTML=arr.map((m,i)=>{
     const raw=m.timestamp||m.created_at;
     const dt=new Date(raw);
