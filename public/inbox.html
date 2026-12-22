@@ -1113,6 +1113,7 @@ async function onCallSig(p){
     if(p.kind==='offer'){
       if(pc||callRole){ringSend(p.from,{kind:'busy',callId:p.callId});return;}
       callPeer=p.from;callId=p.callId;callRole='callee';callIceQ=[];
+      callConnected=false;callStartedAt=0;callLogged=false;
       const u=State.users.find(x=>x.id===p.from);
       $('callName').textContent='Incoming call from '+(u?u.name:'User');
       $('callStatus').textContent='Incoming Voice Call';
@@ -1142,7 +1143,7 @@ async function onCallSig(p){
       return;
     }
     if(p.kind==='reject'){toast('Call reject ho gayi');cleanupCall();return;}
-    if(p.kind==='busy'){toast('User busy hai');cleanupCall();return;}
+    if(p.kind==='busy'){toast('User busy hai');logCall('Voice call • Busy');cleanupCall();return;}
     if(p.kind==='end'){toast('Call end ho gayi');cleanupCall();return;}
   }catch(err){console.error('call sig error',err);}
 }
@@ -1151,7 +1152,7 @@ async function acceptCall(){
   if(!callPeer||callRole!=='callee'||!window._pendingOffer)return;
   stopRing();
   try{ localStream=await navigator.mediaDevices.getUserMedia({audio:true}); }
-  catch(err){ toast('Mic permission chahiye'); ringSend(callPeer,{kind:'reject'}); cleanupCall(); return; }
+  catch(err){ toast('Mic permission chahiye'); logCall('Voice call • Failed'); ringSend(callPeer,{kind:'reject'}); cleanupCall(); return; }
   await callSetupPC();
   localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
   await pc.setRemoteDescription({type:'offer',sdp:window._pendingOffer});
