@@ -1340,8 +1340,6 @@ async function loadRel(){
   (b2.data||[]).forEach(x=>State.blockedMe.add(x.blocker_id||x.user_id));
   (r.data||[]).forEach(x=>State.reported.add(x.reported_id));
   (f.data||[]).forEach(x=>State.following.add(x.following_id));
-  Object.keys(State.threads).forEach(uid=>{if(isBlocked(uid))delete State.threads[uid];});
-  if(activeChat&&isBlocked(activeChat))closeChat();
 }
 
 function updateMenuState(){
@@ -1356,31 +1354,53 @@ function updateMenuState(){
   if(lf)lf.textContent=following?'Following':'Follow';
 }
 
-async function doBlock(){
-  if(!activeChat)return;
-  const uid=activeChat;
+function updateBlockNotice(){
+  const n=document.getElementById('blockNotice');
+  if(!n)return;
+  const blocked=!!(activeChat&&State.iBlocked.has(activeChat));
+  n.classList.toggle('hidden',!blocked);
+  const inp=document.getElementById('msgInput');
+  if(inp)inp.disabled=blocked;
+  const send=document.querySelector('.send-btn');
+  if(send)send.disabled=blocked;
+}
+async function unblockFromList(uid){await doBlock(uid);}
+async function doBlock(targetUid){
+  const uid=targetUid||activeChat;
+  if(!uid)return;
   closeChatMenu();
   if(State.iBlocked.has(uid)){
-    let {error}=await sb.from('blocked_users').delete().eq('blocker_id',me.id).eq('blocked_id',uid);
-    if(error)({error}=await sb.from('blocked_users').delete().eq('user_id',me.id).eq('blocked_user',uid));
+    let {error}=await sb.rpc('voxa_unblock_user',{target:uid});
+    if(error){
+      ({error}=await sb.from('blocked_users').delete().eq('blocker_id',me.id).eq('blocked_id',uid));
+      if(error)({error}=await sb.from('blocked_users').delete().eq('user_id',me.id).eq('blocked_user',uid));
+      try{await sb.from('follows').insert({follower_id:me.id,following_id:uid});}catch(_){}
+    }
     if(error){toast('Unblock failed: '+error.message);return;}
     State.iBlocked.delete(uid);
+    State.following.add(uid);
     toast('Unblock ho gaya');
-    renderChatList();
-    updateMenuState();
+    updateMenuState();updateBlockNotice();renderChatList();
+    if(!$('contactsView').classList.contains('hidden'))renderContacts();
     return;
   }
-  const tries=[{blocker_id:me.id,blocked_id:uid},{user_id:me.id,blocked_user:uid}];
-  let ok=false,lastErr=null;
-  for(const r of tries){
-    const {error}=await sb.from('blocked_users').insert(r);
-    if(!error||error.code==='23505'){ok=true;break;}
-    lastErr=error;
+  let {error}=await sb.rpc('voxa_block_user',{target:uid});
+  if(error){
+    const tries=[{blocker_id:me.id,blocked_id:uid},{user_id:me.id,blocked_user:uid}];
+    let ok=false,lastErr=null;
+    for(const r of tries){
+      const res=await sb.from('blocked_users').insert(r);
+      if(!res.error||res.error.code==='23505'){ok=true;break;}
+      lastErr=res.error;
+    }
+    if(!ok){toast('Block failed: '+(lastErr?lastErr.message:''));return;}
+    try{await sb.from('follows').delete().eq('follower_id',me.id).eq('following_id',uid);}catch(_){}
   }
-  if(!ok){toast('Block failed: '+(lastErr?lastErr.message:''));return;}
   State.iBlocked.add(uid);
+  State.following.delete(uid);
   toast('User block ho gaya');
-  closeChat();
+  updateMenuState();updateBlockNotice();renderChatList();
+  if(!$('contactsView').classList.contains('hidden'))renderContacts();
 }
 
 async function doReport(){
