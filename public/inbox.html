@@ -263,6 +263,10 @@ svg{display:inline-block;vertical-align:middle}
     </div>
   </div>
   <div id="messages"></div>
+    <div id="replyBar" style="display:none;align-items:center;gap:8px;background:#241C3F;border-left:3px solid #7C4DFF;border-radius:8px;padding:6px 10px;margin:0 10px 4px">
+    <div style="flex:1;min-width:0;font-size:12px;color:#c4b5fd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b id="replyWho" style="color:#a78bfa"></b><span id="replyTxt" style="margin-left:6px"></span></div>
+    <button onclick="cancelReply()" style="background:none;border:none;color:#c4b5fd;font-size:18px;line-height:1;cursor:pointer">×</button>
+    </div>
   <div class="chat-input">
     <button class="attach" onclick="pickImage()">
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
