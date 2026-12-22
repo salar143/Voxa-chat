@@ -1342,9 +1342,13 @@ async function loadRel(){
   State.blockedMe=new Set();
   State.reported=new Set();
   State.following=new Set();
-  const [b1,b2,r,f]=await Promise.all([
+  let [b1,b2]=await Promise.all([
     sb.from('blocked_users').select('*').eq('blocker_id',me.id),
-    sb.from('blocked_users').select('*').eq('blocked_id',me.id),
+    sb.from('blocked_users').select('*').eq('blocked_id',me.id)
+  ]);
+  if(b1.error)b1=await sb.from('blocked_users').select('*').eq('user_id',me.id);
+  if(b2.error)b2=await sb.from('blocked_users').select('*').eq('blocked_user',me.id);
+  const [r,f]=await Promise.all([
     sb.from('reports').select('*').eq('reporter_id',me.id),
     sb.from('follows').select('*').eq('follower_id',me.id)
   ]);
