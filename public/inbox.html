@@ -1685,29 +1685,27 @@ init();
 </div>
   <!-- LOVE ZONE THEME START -->
 <style>
-/* LOVE ZONE THEME */
-body.love{background:radial-gradient(circle at 20% 0%,#5a1a4a 0%,#2b0a26 45%,#12040f 100%) fixed;color:#ffe9f4}
-body.love .header,body.love .nav,body.love .chat-head,body.love .kb,body.love .store-head{background:linear-gradient(180deg,rgba(72,20,58,.92),rgba(40,10,34,.94));border-color:rgba(255,170,215,.35);box-shadow:0 4px 24px rgba(255,77,157,.18)}
-body.love .conv,body.love .acc,body.love .empty,body.love .gift-box,body.love .edit-box,body.love .float-card{background:linear-gradient(160deg,rgba(70,20,56,.85),rgba(38,10,32,.9));border-color:rgba(255,170,215,.35);box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
-body.love .chat-screen{background:radial-gradient(circle at 15% 10%,#551848 0%,#2b0b27 48%,#140512 100%)}
-body.love .chat-menu{background:linear-gradient(160deg,#4a143c,#2c0b26);border-color:rgba(255,190,225,.55);box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 18px rgba(255,77,157,.25)}
-body.love .conv-actions{background:#3a1030}
-body.love .chat-tools{background:linear-gradient(180deg,#24091e,#160612);border-color:rgba(255,170,215,.3)}
-body.love .search,body.love .chat-input input,body.love #replyBar{background:rgba(80,24,64,.55);border-color:rgba(255,170,215,.4);color:#ffe9f4}
-body.love .chat-menu button{color:#ffe9f4}
-body.love .chat-menu button:active,body.love .acc-body .u:hover{background:rgba(255,120,190,.18)}
-body.love .tab.active::after,body.love .send-btn{background:linear-gradient(135deg,#ff7ab8,#c084fc 60%,#ffb3d9);box-shadow:0 0 12px rgba(255,120,190,.6)}
-body.love .add-btn,body.love .float-card button,body.love .req-btn,body.love .toast,body.love .teleport-banner,body.love .gift-box .btn{background:linear-gradient(135deg,#ff5fa8,#b565f5 60%,#ff8fc7);box-shadow:0 4px 16px rgba(255,95,168,.4)}
-body.love .title .lv,body.love .tab,body.love .c-time,body.love .time-sep,body.love .read,body.love .back,body.love .menu,body.love .nav button,body.love .c-preview,body.love .attach,body.love .emoji-btn,body.love .bubble-name,body.love .section-title,body.love .filter{color:#ffb8dc}
-body.love .read.seen{color:#ffd9f0}
-body.love .ring,body.love .avatar,body.love .acc-body .u .av{background:radial-gradient(circle at 30% 25%,#6a2156,#3a0f31);border-color:rgba(255,190,225,.55);box-shadow:0 0 10px rgba(255,120,190,.3)}
-body.love .tool{color:#c991b5}
-body.love #messages .bubble:not(.sticker-anim):not(.call-log){position:relative;background:radial-gradient(circle at 24% 18%,rgba(255,255,255,.6),rgba(255,255,255,0) 32%),radial-gradient(circle at 80% 90%,rgba(255,160,220,.35),rgba(255,160,220,0) 45%),linear-gradient(135deg,rgba(160,70,220,.55),rgba(255,70,150,.45));border:1px solid rgba(255,200,235,.6);color:#fff;border-radius:18px 18px 18px 6px;box-shadow:inset 0 2px 6px rgba(255,255,255,.5),inset 0 -6px 12px rgba(110,15,85,.5),0 6px 18px rgba(255,70,150,.3);backdrop-filter:blur(8px);overflow:hidden;text-shadow:0 1px 2px rgba(60,5,45,.55)}
-body.love #messages .bubble:not(.sticker-anim):not(.call-log)::after{content:'';position:absolute;top:5px;left:10px;width:38%;height:26%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none;opacity:.75}
-body.love #messages .msg.me .bubble:not(.sticker-anim):not(.call-log){background:radial-gradient(circle at 24% 18%,rgba(255,255,255,.55),rgba(255,255,255,0) 30%),radial-gradient(circle at 80% 95%,rgba(255,190,230,.4),rgba(255,190,230,0) 45%),linear-gradient(135deg,rgba(255,70,150,.82),rgba(150,70,230,.78));border:1px solid rgba(255,210,240,.75);border-radius:18px 18px 6px 18px;box-shadow:inset 0 2px 7px rgba(255,255,255,.45),inset 0 -6px 12px rgba(90,10,75,.45),0 6px 20px rgba(190,90,240,.4);text-shadow:0 1px 2px rgba(70,5,50,.5)}
+<!-- LOVE ZONE THEME START -->
+<style>
+/* LOVE ZONE THEME (sirf chat screen ke andar) */
+body.love .chat-screen{background:radial-gradient(circle at 15% 10%,#551848 0%,#2b0b27 48%,#140512 100%);color:#ffe9f4}
+body.love .chat-screen .chat-head{background:linear-gradient(180deg,rgba(72,20,58,.92),rgba(40,10,34,.94));border-color:rgba(255,170,215,.35);box-shadow:0 4px 24px rgba(255,77,157,.18)}
+body.love .chat-screen .chat-menu{background:linear-gradient(160deg,#4a143c,#2c0b26);border-color:rgba(255,190,225,.55);box-shadow:0 12px 32px rgba(0,0,0,.55),0 0 18px rgba(255,77,157,.25)}
+body.love .chat-screen .chat-menu button{color:#ffe9f4}
+body.love .chat-screen .chat-menu button:active{background:rgba(255,120,190,.18)}
+body.love .chat-screen .chat-tools{background:linear-gradient(180deg,#24091e,#160612);border-color:rgba(255,170,215,.3)}
+body.love .chat-screen .chat-input input,body.love .chat-screen #replyBar{background:rgba(80,24,64,.55);border-color:rgba(255,170,215,.4);color:#ffe9f4}
+body.love .chat-screen .send-btn{background:linear-gradient(135deg,#ff7ab8,#c084fc 60%,#ffb3d9);box-shadow:0 0 12px rgba(255,120,190,.6)}
+body.love .chat-screen .title .lv,body.love .chat-screen .time-sep,body.love .chat-screen .read,body.love .chat-screen .back,body.love .chat-screen .menu,body.love .chat-screen .attach,body.love .chat-screen .emoji-btn{color:#ffb8dc}
+body.love .chat-screen .read.seen{color:#ffd9f0}
+body.love .chat-screen .avatar{background:radial-gradient(circle at 30% 25%,#6a2156,#3a0f31);border-color:rgba(255,190,225,.55);box-shadow:0 0 10px rgba(255,120,190,.3)}
+body.love .chat-screen .tool{color:#c991b5}
+body.love .chat-screen #messages .bubble:not(.sticker-anim):not(.call-log){position:relative;background:radial-gradient(circle at 24% 18%,rgba(255,255,255,.6),rgba(255,255,255,0) 32%),radial-gradient(circle at 80% 90%,rgba(255,160,220,.35),rgba(255,160,220,0) 45%),linear-gradient(135deg,rgba(160,70,220,.55),rgba(255,70,150,.45));border:1px solid rgba(255,200,235,.6);color:#fff;border-radius:18px 18px 18px 6px;box-shadow:inset 0 2px 6px rgba(255,255,255,.5),inset 0 -6px 12px rgba(110,15,85,.5),0 6px 18px rgba(255,70,150,.3);backdrop-filter:blur(8px);overflow:hidden;text-shadow:0 1px 2px rgba(60,5,45,.55)}
+body.love .chat-screen #messages .bubble:not(.sticker-anim):not(.call-log)::after{content:'';position:absolute;top:5px;left:10px;width:38%;height:26%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none;opacity:.75}
+body.love .chat-screen #messages .msg.me .bubble:not(.sticker-anim):not(.call-log){background:radial-gradient(circle at 24% 18%,rgba(255,255,255,.55),rgba(255,255,255,0) 30%),radial-gradient(circle at 80% 95%,rgba(255,190,230,.4),rgba(255,190,230,0) 45%),linear-gradient(135deg,rgba(255,70,150,.82),rgba(150,70,230,.78));border:1px solid rgba(255,210,240,.75);border-radius:18px 18px 6px 18px;box-shadow:inset 0 2px 7px rgba(255,255,255,.45),inset 0 -6px 12px rgba(90,10,75,.45),0 6px 20px rgba(190,90,240,.4);text-shadow:0 1px 2px rgba(70,5,50,.5)}
 .love-hearts{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .chat-screen>*:not(.love-hearts){position:relative;z-index:1}
-  .chat-screen>.chat-head{z-index:5}
+.chat-screen>.chat-head{z-index:5}
 .love-hearts span{position:absolute;opacity:0;animation:loveRise 6s ease-in-out infinite;filter:drop-shadow(0 0 8px rgba(255,110,190,.9));will-change:transform,opacity}
 .love-hearts span.tw{animation-name:loveBlink}
 @keyframes loveRise{0%{opacity:0;transform:translateY(18px) scale(.7) rotate(-6deg)}20%{opacity:.85}50%{opacity:.55;transform:translateY(-14px) scale(1.15) rotate(6deg)}80%{opacity:.85}100%{opacity:0;transform:translateY(-38px) scale(.8) rotate(-4deg)}}
@@ -1716,13 +1714,26 @@ body.love #messages .msg.me .bubble:not(.sticker-anim):not(.call-log){background
 <script>
 (function(){
   var ems=['💗','💜','💖','💕','❤️'];
+  function myId(){try{return (typeof me!=='undefined'&&me&&me.id)?String(me.id):'';}catch(e){return '';}}
+  function hasSb(){try{return typeof sb!=='undefined'&&!!sb;}catch(e){return false;}}
+  function chatKey(uid){
+    var a=myId();
+    var b=String(uid||'');
+    if(!a||!b)return '';
+    return a<b?a+'_'+b:b+'_'+a;
+  }
+  function ensureHearts(){
+    var cs=document.getElementById('chatScreen');
+    if(!cs)return null;
+    var box=document.getElementById('loveHearts');
+    if(!box){box=document.createElement('div');box.id='loveHearts';box.className='love-hearts';cs.appendChild(box);}
+    return box;
+  }
   function applyTheme(t){
     var love=t==='love';
     document.body.classList.toggle('love',love);
-    var cs=document.getElementById('chatScreen');
-    if(cs){
-      var box=document.getElementById('loveHearts');
-      if(!box){box=document.createElement('div');box.id='loveHearts';box.className='love-hearts';cs.appendChild(box);}
+    var box=ensureHearts();
+    if(box){
       box.classList.toggle('hidden',!love);
       if(love&&!box.dataset.ready){
         var h='';
@@ -1734,14 +1745,32 @@ body.love #messages .msg.me .bubble:not(.sticker-anim):not(.call-log){background
     }
     var lbl=document.getElementById('lblTheme');
     if(lbl)lbl.textContent=love?'Black & Purple':'Love Zone';
-    try{localStorage.setItem('voxa_theme',t);}catch(e){}
+  }
+  function loadTheme(uid){
+    var key=chatKey(uid);
+    if(!key||!hasSb())return;
+    try{
+      sb.from('chat_themes').select('theme').eq('chat_key',key).maybeSingle().then(function(res){
+        applyTheme((res&&res.data&&res.data.theme==='love')?'love':'dark');
+      },function(){applyTheme('dark');});
+    }catch(e){applyTheme('dark');}
   }
   function toggleTheme(){
+    if(typeof activeChat==='undefined'||!activeChat){if(typeof toast==='function')toast('Pehle chat kholo');return;}
     var next=document.body.classList.contains('love')?'dark':'love';
     applyTheme(next);
+    var key=chatKey(activeChat);
+    if(key&&hasSb()&&myId()){
+      try{
+        sb.from('chat_themes').upsert({chat_key:key,theme:next,updated_by:me.id,updated_at:new Date().toISOString()},{onConflict:'chat_key'}).then(function(res){
+          if(res&&res.error&&typeof toast==='function')toast('Theme save nahi hua');
+        },function(){if(typeof toast==='function')toast('Theme save nahi hua');});
+      }catch(e){}
+    }
     if(typeof toast==='function')toast(next==='love'?'Love Zone theme on 💗':'Black & Purple theme on');
   }
   window.toggleTheme=toggleTheme;
+
   var menu=document.getElementById('chatMenu');
   if(menu&&!menu.querySelector('button[onclick="toggleTheme()"]')){
     var b=document.createElement('button');
@@ -1750,7 +1779,31 @@ body.love #messages .msg.me .bubble:not(.sticker-anim):not(.call-log){background
     b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span id="lblTheme">Love Zone</span>';
     menu.appendChild(b);
   }
-  try{applyTheme(localStorage.getItem('voxa_theme')||'dark');}catch(e){}
+
+  if(typeof window.openChat==='function'){
+    var _openChat=window.openChat;
+    window.openChat=function(uid){
+      applyTheme('dark');
+      var r=_openChat.apply(this,arguments);
+      try{loadTheme(uid);}catch(e){}
+      return r;
+    };
+  }
+
+  if(hasSb()){
+    try{
+      sb.channel('voxa-themes')
+        .on('postgres_changes',{event:'*',schema:'public',table:'chat_themes'},function(pl){
+          try{
+            var row=pl.new||{};
+            if(!activeChat)return;
+            if(row.chat_key===chatKey(activeChat)&&row.theme)applyTheme(row.theme);
+          }catch(e){}
+        }).subscribe();
+    }catch(e){}
+  }
+
+  applyTheme('dark');
 })();
 </script>
 <!-- LOVE ZONE THEME END -->
