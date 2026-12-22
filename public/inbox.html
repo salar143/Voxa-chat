@@ -904,6 +904,7 @@ function insertEmoji(e){$('msgInput').value+=e;}
 async function sendSticker(pid){
   const p=State.stickerPacks.find(x=>x.id===pid);
   if(!p||!activeChat)return;
+  if(isBlocked(activeChat)){toast('Ye user blocked hai. Message nahi ja sakta.');return;}
   const {data,error}=await sb.from('messages').insert({sender_id:me.id,receiver_id:activeChat,text:'',type:'sticker',extra:p.cover}).select().single();
   if(error){toast('Send failed');return;}
   addMessage(data);
@@ -948,6 +949,7 @@ function openGifts(){$('giftModal').classList.remove('hidden');}
 function closeGifts(){$('giftModal').classList.add('hidden');}
 async function sendGift(name,label,price){
   if(!activeChat)return;
+  if(isBlocked(activeChat)){toast('Ye user blocked hai. Message nahi ja sakta.');return;}
   const {data,error}=await sb.from('messages').insert({sender_id:me.id,receiver_id:activeChat,text:'Gift: '+name,type:'gift',extra:''}).select().single();
   if(error){toast('Gift failed');return;}
   addMessage(data);
@@ -1484,6 +1486,7 @@ const voiceBtn=document.getElementById('voiceBtn');
 function startRec(){
   if(!activeChat){toast('Pehle chat kholo');return;}
   if(_recActive)return;
+  if(isBlocked(activeChat)){toast('Ye user blocked hai. Voice note nahi jayega.');return;}
   _recTo=activeChat;_recChunks=[];_recCancelled=false;_recHolding=true;
   navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
     if(!_recHolding){stream.getTracks().forEach(t=>t.stop());return;}
