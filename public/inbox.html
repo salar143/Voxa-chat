@@ -777,7 +777,7 @@ async function openChat(uid){
 function closeChat(){activeChat=null;$('chatScreen').classList.add('hidden');renderChatList();}
 function tickHtml(m){
   if(m.sender!=='me')return '';
-  return m.read?'<div class="read seen">✓✓</div>':'<div class="read">✓</div>';
+  return m.read===true?'<div class="read seen">Seen ✓✓</div>':'<div class="read">Unseen ✓</div>';
 }
 function imgSrcOf(m){
   if(m.extra)return m.extra;
