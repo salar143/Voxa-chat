@@ -777,9 +777,10 @@ async function openChat(uid){
   setTimeout(()=>{try{syncSeen();}catch(e){}},400);
 }
 function closeChat(){activeChat=null;$('chatScreen').classList.add('hidden');renderChatList();}
-function tickHtml(m){
+function tickHtml(m,i,lastSeenIdx){
   if(m.sender!=='me')return '';
-  return m.read===true?'<div class="read seen">Seen ✓✓</div>':'<div class="read">Unseen ✓</div>';
+  if(m.read===true&&i===lastSeenIdx)return '<div class="read seen">Seen ✓✓</div>';
+  return '';
 }
 function imgSrcOf(m){
   if(m.extra)return m.extra;
