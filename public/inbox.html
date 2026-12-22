@@ -523,7 +523,7 @@ function onMsgUpdate(m){
     const i=arr.findIndex(x=>String(x.id)===String(m.id));
     if(i<0)return;
     const old=arr[i];
-    arr[i]={...old,read:m.read,text:m.content ?? m.text ?? old.text,extra:m.extra ?? old.extra};
+    arr[i]={...old,read:(old.read===true?true:m.read===true),text:m.content ?? m.text ?? old.text,extra:m.extra ?? old.extra};
     if(activeChat===k)renderMessages(k);
   });
   renderChatList();
