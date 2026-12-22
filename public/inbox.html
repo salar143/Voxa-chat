@@ -809,7 +809,8 @@ function renderMessages(uid){
     }
     const me=m.sender==='me'?' me':'';
 const av=m.sender==='me'?'':'<div class="avatar" onclick="location.href=\'profile2.html?uid='+u.uid+'\'">'+avatarOf(u)+'</div>';
-    const tick=m.sender==='me'?tickHtml(m):'';
+  }).join('');
+  $('messages').scrollTop=$('messages').scrollHeight;
     const open='<div class="msg'+me+'" data-mid="'+m.id+'">'+av+'<div class="msg-body">';
     const close='</div></div>';
     if(m.type==='call'){
