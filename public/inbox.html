@@ -990,7 +990,7 @@ async function logCall(label){
     addMessage(data);
   }catch(e){console.error('call log error:',e);}
 }
-let callConnected=false,callStartedAt=0,callLogged=false;
+  var callConnected=false,callStartedAt=0,callLogged=false;
 function fmtDur(s){s=Math.max(0,Math.floor(s||0));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 async function logCall(label){
   if(!callPeer||!me||callLogged)return;
