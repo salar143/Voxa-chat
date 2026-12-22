@@ -1098,7 +1098,7 @@ async function startCall(){
   $('muteBtn').style.display='none';
   startRing('outgoing');
   try{ localStream=await navigator.mediaDevices.getUserMedia({audio:true}); }
-  catch(err){ toast('Mic permission chahiye'); ringSend(uid,{kind:'end'}); cleanupCall(); return; }
+  catch(err){ toast('Mic permission chahiye'); logCall('Voice call • Failed'); ringSend(uid,{kind:'end'}); cleanupCall(); return; }
   await callSetupPC();
   localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
   const offer=await pc.createOffer({offerToReceiveAudio:true});
