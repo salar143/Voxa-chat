@@ -1683,8 +1683,6 @@ init();
   <button class="close" onclick="event.stopPropagation();closeImageViewer()">✕</button>
   <img id="viewerImg" src="" alt="">
 </div>
-  <!-- LOVE ZONE THEME START -->
-<style>
 <!-- LOVE ZONE THEME START -->
 <style>
 /* LOVE ZONE THEME (sirf chat screen ke andar) */
@@ -1703,6 +1701,8 @@ body.love .chat-screen .tool{color:#c991b5}
 body.love .chat-screen #messages .bubble:not(.sticker-anim):not(.call-log){position:relative;background:radial-gradient(circle at 24% 18%,rgba(255,255,255,.6),rgba(255,255,255,0) 32%),radial-gradient(circle at 80% 90%,rgba(255,160,220,.35),rgba(255,160,220,0) 45%),linear-gradient(135deg,rgba(160,70,220,.55),rgba(255,70,150,.45));border:1px solid rgba(255,200,235,.6);color:#fff;border-radius:18px 18px 18px 6px;box-shadow:inset 0 2px 6px rgba(255,255,255,.5),inset 0 -6px 12px rgba(110,15,85,.5),0 6px 18px rgba(255,70,150,.3);backdrop-filter:blur(8px);overflow:hidden;text-shadow:0 1px 2px rgba(60,5,45,.55)}
 body.love .chat-screen #messages .bubble:not(.sticker-anim):not(.call-log)::after{content:'';position:absolute;top:5px;left:10px;width:38%;height:26%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none;opacity:.75}
 body.love .chat-screen #messages .msg.me .bubble:not(.sticker-anim):not(.call-log){background:radial-gradient(circle at 24% 18%,rgba(255,255,255,.55),rgba(255,255,255,0) 30%),radial-gradient(circle at 80% 95%,rgba(255,190,230,.4),rgba(255,190,230,0) 45%),linear-gradient(135deg,rgba(255,70,150,.82),rgba(150,70,230,.78));border:1px solid rgba(255,210,240,.75);border-radius:18px 18px 6px 18px;box-shadow:inset 0 2px 7px rgba(255,255,255,.45),inset 0 -6px 12px rgba(90,10,75,.45),0 6px 20px rgba(190,90,240,.4);text-shadow:0 1px 2px rgba(70,5,50,.5)}
+.chat-screen #messages .theme-sep{width:fit-content;max-width:88%;margin:6px auto;padding:4px 12px;border-radius:999px;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.38);color:#c4b5fd;font-size:11.5px;line-height:1.35;text-align:center}
+body.love .chat-screen #messages .theme-sep{background:rgba(255,120,190,.16);border-color:rgba(255,190,225,.5);color:#ffd9f0}
 .love-hearts{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .chat-screen>*:not(.love-hearts){position:relative;z-index:1}
 .chat-screen>.chat-head{z-index:5}
@@ -1714,6 +1714,8 @@ body.love .chat-screen #messages .msg.me .bubble:not(.sticker-anim):not(.call-lo
 <script>
 (function(){
   var ems=['💗','💜','💖','💕','❤️'];
+  var themesCache={};
+  var themeSeq=0;
   function myId(){try{return (typeof me!=='undefined'&&me&&me.id)?String(me.id):'';}catch(e){return '';}}
   function hasSb(){try{return typeof sb!=='undefined'&&!!sb;}catch(e){return false;}}
   function chatKey(uid){
@@ -1748,26 +1750,45 @@ body.love .chat-screen #messages .msg.me .bubble:not(.sticker-anim):not(.call-lo
   }
   function loadTheme(uid){
     var key=chatKey(uid);
-    if(!key||!hasSb())return;
+    if(!key)return;
+    if(themesCache[key])applyTheme(themesCache[key]);
+    if(!hasSb())return;
+    var seq=++themeSeq;
     try{
       sb.from('chat_themes').select('theme').eq('chat_key',key).maybeSingle().then(function(res){
-        applyTheme((res&&res.data&&res.data.theme==='love')?'love':'dark');
-      },function(){applyTheme('dark');});
-    }catch(e){applyTheme('dark');}
+        if(seq!==themeSeq)return;
+        try{if(typeof activeChat==='undefined'||!activeChat||String(activeChat)!==String(uid))return;}catch(e){}
+        var t=(res&&res.data&&res.data.theme==='love')?'love':'dark';
+        themesCache[key]=t;
+        applyTheme(t);
+      },function(){});
+    }catch(e){}
+  }
+  function themeText(next){
+    var name='User';
+    try{if(typeof me!=='undefined'&&me&&(me.name||me.username))name=me.name||me.username;}catch(e){}
+    return name+' ne theme change kiya: '+(next==='love'?'Love Zone 💗':'Black & Purple');
   }
   function toggleTheme(){
     if(typeof activeChat==='undefined'||!activeChat){if(typeof toast==='function')toast('Pehle chat kholo');return;}
+    var uid=String(activeChat);
+    var key=chatKey(uid);
     var next=document.body.classList.contains('love')?'dark':'love';
     applyTheme(next);
-    var key=chatKey(activeChat);
-    if(key&&hasSb()&&myId()){
-      try{
-        sb.from('chat_themes').upsert({chat_key:key,theme:next,updated_by:me.id,updated_at:new Date().toISOString()},{onConflict:'chat_key'}).then(function(res){
-          if(res&&res.error&&typeof toast==='function')toast('Theme save nahi hua');
-        },function(){if(typeof toast==='function')toast('Theme save nahi hua');});
-      }catch(e){}
-    }
+    if(key)themesCache[key]=next;
     if(typeof toast==='function')toast(next==='love'?'Love Zone theme on 💗':'Black & Purple theme on');
+    if(!key||!hasSb()||!myId())return;
+    var uidMe=myId();
+    try{
+      sb.from('chat_themes').upsert({chat_key:key,theme:next,updated_by:uidMe,updated_at:new Date().toISOString()},{onConflict:'chat_key'}).then(function(res){
+        if(res&&res.error){if(typeof toast==='function')toast('Theme save nahi hua');return;}
+        try{
+          sb.from('messages').insert({sender_id:uidMe,receiver_id:uid,content:themeText(next),type:'theme'}).select().single().then(function(r2){
+            if(r2&&r2.data&&typeof addMessage==='function')addMessage(r2.data);
+          },function(){});
+        }catch(e){}
+      },function(){if(typeof toast==='function')toast('Theme save nahi hua');});
+    }catch(e){}
   }
   window.toggleTheme=toggleTheme;
 
@@ -1783,10 +1804,19 @@ body.love .chat-screen #messages .msg.me .bubble:not(.sticker-anim):not(.call-lo
   if(typeof window.openChat==='function'){
     var _openChat=window.openChat;
     window.openChat=function(uid){
+      themeSeq++;
       applyTheme('dark');
       var r=_openChat.apply(this,arguments);
       try{loadTheme(uid);}catch(e){}
       return r;
+    };
+  }
+  if(typeof window.closeChat==='function'){
+    var _closeChat=window.closeChat;
+    window.closeChat=function(){
+      themeSeq++;
+      applyTheme('dark');
+      return _closeChat.apply(this,arguments);
     };
   }
 
@@ -1796,8 +1826,10 @@ body.love .chat-screen #messages .msg.me .bubble:not(.sticker-anim):not(.call-lo
         .on('postgres_changes',{event:'*',schema:'public',table:'chat_themes'},function(pl){
           try{
             var row=pl.new||{};
-            if(!activeChat)return;
-            if(row.chat_key===chatKey(activeChat)&&row.theme)applyTheme(row.theme);
+            if(!row.chat_key||!row.theme)return;
+            themesCache[row.chat_key]=row.theme;
+            if(typeof activeChat==='undefined'||!activeChat)return;
+            if(row.chat_key===chatKey(activeChat)){themeSeq++;applyTheme(row.theme);}
           }catch(e){}
         }).subscribe();
     }catch(e){}
