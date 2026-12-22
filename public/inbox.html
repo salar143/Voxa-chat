@@ -838,11 +838,15 @@ function openChatMenu(){
   <button class="req-btn" style="width:100%;margin-bottom:6px" onclick="startVoice()">Voice Party</button>
   <button class="req-btn" style="width:100%" onclick="deleteChat('${activeChat}');closeChat()">Delete Chat</button>`;
 }
-function pickImage(){$('imgFile').click();}
+function pickImage(){
+  if(activeChat&&isBlocked(activeChat)){toast('Ye user blocked hai. Message nahi ja sakta.');return;}
+  $('imgFile').click();
+}
 
 $('imgFile').onchange=async e=>{
   const f=e.target.files[0];
   if(!f||!activeChat)return;
+  if(activeChat&&isBlocked(activeChat)){toast('Ye user blocked hai. Message nahi ja sakta.');e.target.value='';return;}
 
   const path='chat/'+me.id+'/'+Date.now()+'_'+f.name;
 
@@ -1471,8 +1475,8 @@ addMessage=function(m,silent){
 };
 const _baseOpenChat=openChat;
 openChat=async function(uid){
-  if(isBlocked(uid)){toast('Ye user blocked hai');return;}
-  return _baseOpenChat(uid);
+  await _baseOpenChat(uid);
+  updateBlockNotice();
 };
   /* ===== REAL VOICE MESSAGE (hold-to-record) ===== */
 let _rec=null,_recStream=null,_recChunks=[],_recStart=0,_recCancelled=false,_recActive=false,_recHolding=false,_recTo=null;
