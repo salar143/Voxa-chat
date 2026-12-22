@@ -1176,12 +1176,17 @@ function toggleMute(){
 }
 
 function rejectCall(){
-  if(callPeer)ringSend(callPeer,{kind:'reject'});
+  if(callPeer){logCall('Voice call • Declined');ringSend(callPeer,{kind:'reject'});}
   cleanupCall();
 }
 
 function endCall(){
-  if(callPeer)ringSend(callPeer,{kind:'end'});
+  if(callPeer){
+    if(callConnected)logCall('Voice call • Ended • '+fmtDur((Date.now()-callStartedAt)/1000));
+    else if(callRole==='caller')logCall('Voice call • No answer');
+    else logCall('Voice call • Cancelled');
+    ringSend(callPeer,{kind:'end'});
+  }
   cleanupCall();
 }
 function handleSignal(){}
