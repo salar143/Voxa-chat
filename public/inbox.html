@@ -1504,6 +1504,24 @@ sendMsg=async()=>{
   if(activeChat&&isBlocked(activeChat)){toast('Ye user blocked hai. Message nahi ja sakta.');return;}
   return _baseSendMsg();
 };
+  const _baseSendMsgReply=sendMsg;
+sendMsg=async()=>{
+  const inp=$('msgInput');
+  const txt=inp?inp.value.trim():'';
+  const rt=replyTarget;
+  if(rt&&txt&&activeChat){
+    const u=State.users.find(x=>x.id===activeChat)||{name:'User'};
+    const who=rt.sender==='me'?'You':(u.name||'User');
+    const q=String(rt.text||'').replace(/<[^>]*>/g,' ').trim().slice(0,120);
+    const prefix='<div style="border-left:3px solid #a78bfa;padding:2px 8px;margin-bottom:4px;font-size:12px;color:#c4b5fd;background:rgba(124,77,255,.15);border-radius:6px"><b>'+esc(who)+'</b><br>'+esc(q)+'</div>';
+    inp.value=prefix+txt;
+    cancelReply();
+    await _baseSendMsgReply();
+    inp.value='';
+    return;
+  }
+  await _baseSendMsgReply();
+};
 const _baseAddMessage=addMessage;
 addMessage=function(m,silent){
   const other=m.sender_id===me.id?m.receiver_id:m.sender_id;
