@@ -978,6 +978,18 @@ async function logCall(label){
     addMessage(data);
   }catch(e){console.error('call log error:',e);}
 }
+let callConnected=false,callStartedAt=0,callLogged=false;
+function fmtDur(s){s=Math.max(0,Math.floor(s||0));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+async function logCall(label){
+  if(!callPeer||!me||callLogged)return;
+  callLogged=true;
+  const peer=callPeer;
+  try{
+    const {data,error}=await sb.from('messages').insert({sender_id:me.id,receiver_id:peer,content:label,type:'call'}).select().single();
+    if(error){console.error('call log failed:',error.message);return;}
+    addMessage(data);
+  }catch(e){console.error('call log error:',e);}
+}
 const CALL_RTC={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]};
 
 function tone(freq,dur,when,vol){
