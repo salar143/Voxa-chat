@@ -772,9 +772,10 @@ async function openChat(uid){
   }
 
   $('chatScreen').classList.remove('hidden');
-  renderMessages(uid);
+    renderMessages(uid);
   markRead(uid);
-  }
+  setTimeout(()=>{try{syncSeen();}catch(e){}},400);
+}
 function closeChat(){activeChat=null;$('chatScreen').classList.add('hidden');renderChatList();}
 function tickHtml(m){
   if(m.sender!=='me')return '';
