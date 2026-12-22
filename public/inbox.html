@@ -1042,6 +1042,8 @@ function ringSend(to,msg){
 function onCallConnected(){
   if(callTimerInt)return;
   stopRing();
+  callConnected=true;
+  callStartedAt=Date.now();
   $('callStatus').textContent='Connected';
   $('acceptCallBtn').style.display='none';
   $('rejectCallBtn').style.display='none';
