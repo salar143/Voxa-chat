@@ -1065,6 +1065,7 @@ function cleanupCall(){
   $('callTimer').textContent='';
   $('muteBtn').textContent='🎙️';
   callPeer=null;callRole=null;callId=null;callIceQ=[];window._pendingOffer=null;
+  callConnected=false;callStartedAt=0;callLogged=false;
 }
 async function callSetupPC(){
   pc=new RTCPeerConnection(CALL_RTC);
