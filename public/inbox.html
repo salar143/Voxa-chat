@@ -515,6 +515,7 @@ async function markRead(uid){
     .eq('sender_id',uid).eq('receiver_id',me.id).select('id');
   if(error)console.error('markRead failed:',error.message);
   else if(!data||!data.length)console.log('markRead: no rows updated (check RLS policy)');
+  renderChatList();
 }
 function onMsgUpdate(m){
   if(!m||!m.id)return;
