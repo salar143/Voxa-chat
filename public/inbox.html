@@ -733,10 +733,12 @@ async function renderContacts(){
     friends=(fr.data||[]).map(r=>byId(r.friend_id)).filter(Boolean);
   }catch(e){}
   box.innerHTML='';
+    const blocked=Array.from(State.iBlocked||[]).map(byId).filter(Boolean);
   const sections=[
     {title:'Friends',list:friends,open:true},
     {title:'Following',list:following,open:false},
-    {title:'Followers',list:followers,open:false}
+    {title:'Followers',list:followers,open:false},
+    {title:'Blocked Users',list:blocked,open:false,blocked:true}
   ];
   sections.forEach(sec=>{
     const acc=document.createElement('div');acc.className='acc'+(sec.open?' open':'');
@@ -1516,6 +1518,7 @@ async function onRecStop(){
   if(voiceBtn)voiceBtn.style.background='';
   if(_recStream){try{_recStream.getTracks().forEach(t=>t.stop());}catch(_){} _recStream=null;}
   if(wasCancelled){toast('Recording cancel');return;}
+  if(_recTo&&isBlocked(_recTo)){toast('Ye user blocked hai. Voice note nahi jayega.');_rec=null;_recChunks=[];return;}
   const blob=new Blob(_recChunks,{type:(_rec&&_rec.mimeType)||'audio/webm'});
   _rec=null;_recChunks=[];
   if(blob.size<800){toast('Bahut chhoti recording');return;}
