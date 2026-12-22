@@ -1247,6 +1247,27 @@ function openMsgSheet(mid){
   showSheet('msgSheet',true);
 }
 function closeMsgSheet(){showSheet('msgSheet',false);msgTarget=null;}
+  let replyTarget=null;
+function msgReply(){
+  if(!msgTarget)return;
+  replyTarget=msgTarget;
+  const u=State.users.find(x=>x.id===activeChat)||{name:'User'};
+  const who=msgTarget.sender==='me'?'You':(u.name||'User');
+  const txt=String(msgTarget.text||'').replace(/<[^>]*>/g,' ').trim().slice(0,80);
+  const bar=document.getElementById('replyBar');
+  const w=document.getElementById('replyWho'),x=document.getElementById('replyTxt');
+  if(w)w.textContent=who;
+  if(x)x.textContent=txt;
+  if(bar)bar.style.display='flex';
+  closeMsgSheet();
+  const inp=document.getElementById('msgInput');
+  if(inp)inp.focus();
+}
+function cancelReply(){
+  replyTarget=null;
+  const bar=document.getElementById('replyBar');
+  if(bar)bar.style.display='none';
+}
 
 function msgCopy(){
   if(!msgTarget)return;
