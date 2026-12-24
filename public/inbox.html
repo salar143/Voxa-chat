@@ -1919,7 +1919,7 @@ body.love .chat-screen #messages .bubble.ast-bubble::after{display:none!importan
 
   function esc2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   function cleanCode(c){return String(c||'').replace(/[^0-9a-f]/g,'')||'1f602';}
-  function stUrl(code){return 'https://fonts.gstatic.com/s/e/notoemoji/latest/'+cleanCode(code)+'/emoji.svg';}
+  function stUrl(code){return 'https://fonts.gstatic.com/s/e/notoemoji/latest/'+cleanCode(code)+'/512.gif';}
   function myId(){try{return (me&&me.id)?String(me.id):'';}catch(e){return '';}}
   function hasSb(){try{return typeof sb!=='undefined'&&!!sb;}catch(e){return false;}}
   function curChat(){try{return (typeof activeChat!=='undefined'&&activeChat)?String(activeChat):'';}catch(e){return '';}}
