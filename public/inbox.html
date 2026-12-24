@@ -2095,6 +2095,18 @@ body.love .chat-screen #messages .bubble.ast-bubble::after{display:none!importan
     };
   }
   try{if(typeof renderStickerTab==='function')renderStickerTab();}catch(e){}
+    /* Phone back: pehle sticker panel band, chat se bahar nahi */
+  window.addEventListener('popstate',function(e){
+    try{
+      var kb=document.getElementById('keyboard');
+      var open=kb&&getComputedStyle(kb).display!=='none';
+      if(!open)return;
+      e.stopImmediatePropagation();
+      kb.style.display='none';
+      try{window.__qaClose();}catch(_){}
+      try{history.pushState({voxaInboxBack:'guard'},'');}catch(_){}
+    }catch(_){}
+  },true);
 })();
 </script>
 <!-- QNA + STICKERS v3 END -->
