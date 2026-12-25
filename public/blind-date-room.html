@@ -5821,5 +5821,67 @@ window.addEventListener("popstate", function(){
   }
 })();
 </script>
+  <style>
+#entrySlide{position:absolute;z-index:45;pointer-events:none;opacity:0;transform:translate(-50%,-50%);padding:4px 12px;border-radius:999px;background:linear-gradient(90deg,#7c4dffdd,#e34beddd);color:#fff;font-size:11px;font-weight:800;white-space:nowrap;max-width:88%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px #00000080;transition:left 1.9s linear,opacity .4s ease}
+</style>
+<script>
+/* entry par naam seat 20 se seat 16 tak slide */
+(function(){
+  var box=document.getElementById("chatBox");
+  var app=document.querySelector(".app");
+  if(!box||!app)return;
+  var el=document.createElement("div");
+  el.id="entrySlide";
+  app.appendChild(el);
+  var lastKey="",lastAt=0,timer=null;
+  function play(name){
+    var seats=document.getElementById("seatsArea");
+    if(!seats)return;
+    var all=seats.querySelectorAll(".seat");
+    if(all.length<5)return;
+    var end=all.length-1;
+    var start=end-(end%5);
+    var a=all[start], b=all[end];
+    var ar=app.getBoundingClientRect();
+    var rb=b.getBoundingClientRect(), ra=a.getBoundingClientRect();
+    var y=(rb.top+rb.height/2)-ar.top;
+    el.textContent="👋 "+(name||"User")+" room me aaya!";
+    var w=el.offsetWidth||140;
+    var xFrom=(rb.left+rb.width/2)-ar.left;
+    var xTo=(ra.left+ra.width/2)-ar.left;
+    xFrom=Math.min(xFrom, ar.width-w/2-6);
+    xTo=Math.max(xTo, w/2+6);
+    el.style.transition="none";
+    el.style.left=xFrom+"px";
+    el.style.top=y+"px";
+    el.style.opacity="1";
+    void el.offsetWidth;
+    el.style.transition="left 1.9s linear,opacity .4s ease";
+    el.style.left=xTo+"px";
+    clearTimeout(timer);
+    timer=setTimeout(function(){ el.style.opacity="0"; }, 1650);
+  }
+  var obs=new MutationObserver(function(muts){
+    var joins=[],msgs=0;
+    muts.forEach(function(m){
+      m.addedNodes.forEach(function(n){
+        if(n.nodeType!==1)return;
+        if(n.classList&&n.classList.contains("msg"))msgs++;
+        if(n.classList&&n.classList.contains("join")){
+          var nm=n.querySelector(".c-name");
+          if(nm)joins.push(nm.textContent.trim());
+        }
+      });
+    });
+    if(!joins.length||msgs>4)return;
+    var name=joins[joins.length-1];
+    var now=Date.now();
+    if(!name||(name===lastKey&&now-lastAt<1800))return;
+    lastKey=name;lastAt=now;
+    play(name);
+  });
+  obs.observe(box,{childList:true});
+})();
+</script>
 </body>
 </html>
