@@ -6402,5 +6402,189 @@ window.addEventListener("popstate", function(){
   setBtn();
 })();
 </script>
+    <style>
+/* emoji bar v3 + seat emoji fix: emoji sirf avatar circle ke andar, avatar jitna bada; emoji button hamesha dikhe, emojis sirf seat par */
+.seat .avatar{overflow:hidden !important}
+.seat .voxa-seat-fx{left:0 !important;top:0 !important;margin:0 !important;padding:0 !important;width:100% !important;height:100% !important;max-width:none !important;max-height:none !important;transform:none !important;object-fit:contain !important;border-radius:50% !important;font-size:calc(clamp(42px,12.8vw,59px) * .82) !important;line-height:1 !important}
+#vxaEmojiBar{position:fixed;left:0;right:0;margin:0 auto;bottom:0;width:100%;max-width:480px;z-index:99999;background:#141018;border-top:1px solid #ffffff1f;border-radius:18px 18px 0 0;padding:10px 10px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #000000a6;display:none}
+#vxaEmojiBar.open{display:block}
+.vxa2-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.vxa2-tab{height:46px;font-size:26px;line-height:1;border-radius:14px;border:1px solid #ffffff1f;background:#ffffff0d;display:flex;align-items:center;justify-content:center;animation:none !important;transition:none !important}
+.vxa2-tab.on{background:linear-gradient(135deg,#7c4dff66,#e34bed66);border-color:#ffffff66;box-shadow:0 0 0 1px #ffffff40 inset}
+.vxa2-tab.vxa2-vip{font-size:19px;font-weight:800;letter-spacing:1px;color:#ffd54f;background:linear-gradient(135deg,#7c4dff2e,#ffb3002e);border-color:#ffd54f59}
+.vxa2-tab.vxa2-vip.on{background:linear-gradient(135deg,#7c4dff66,#ffb30066);border-color:#ffd54fcc}
+.vxa2-soon{grid-column:1/-1;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:#ffd54f;font-size:15px;font-weight:700;padding:10px;letter-spacing:.3px}
+.vxa2-lock{grid-column:1/-1;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:#ffd9c9;font-size:14px;font-weight:600;padding:10px}
+.vxa2-slide{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;height:196px;overflow-y:auto;overscroll-behavior:contain;padding:2px;scrollbar-width:none}
+.vxa2-slide::-webkit-scrollbar{display:none}
+.vxa2-e{width:100%;height:42px;object-fit:contain;background:#ffffff0a;border:1px solid #ffffff14;border-radius:10px;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;animation:none !important;transition:none !important;user-select:none;-webkit-user-select:none}
+</style>
+<script>
+/* emoji bar v3: button hamesha dikhe; 4 tabs hamesha dikhein; emojis sirf seat par dikhein */
+(function(){
+  if(window.__vxaEmojiBarV3)return;
+  window.__vxaEmojiBarV3=1;
+  try{ var _bar=document.getElementById("vxaEmojiBar"); if(_bar)_bar.remove(); }catch(_){}
+  try{ var _old=document.getElementById("vxaEmojiPanel"); if(_old)_old.remove(); }catch(_){}
+
+  var CATS=[
+    {tab:"✌️",codes:["270c_fe0f","1f91e","1f91f","1f918","1f919","1f44d","1f44e","1f44c","1f44f","1f64c","1f64f","1f4aa","1faf6","1f44b","1f91d","1f446","1f447","1f448","1f449","1f91b","1f91c","1f450","1f932","1f933","1f596","270a","270b","1f590_fe0f","1faf1","1faf2","1faf3","1faf4","1faf5","1faf7","1faf8"]},
+    {tab:"😊",codes:["1f600","1f601","1f602","1f923","1f603","1f604","1f605","1f606","1f609","1f60a","1f60b","1f60e","1f60d","1f618","1f970","1f617","1f619","1f61a","263a_fe0f","1f642","1f917","1f929","1f914","1f928","1f610","1f611","1f636","1f644","1f60f","1f623","1f625","1f62e","1f910","1f62f","1f62a","1f62b","1f971","1f634","1f60c","1f61b","1f61c","1f61d","1f924","1f612","1f613","1f614","1f615","1f643","1f911","1f632","2639_fe0f","1f616","1f61e","1f61f","1f624","1f622","1f62d","1f626","1f627","1f628","1f629","1f92f","1f62c","1f630","1f631","1f975","1f976","1f633","1f92a","1f635","1f621","1f92c","1f608","1f607","1f92d","1f973","1f97a","1f641","1f92e","1f974","1f47f","1f479","1f47a","1f9d0"]},
+    {tab:"❤️",codes:["2764_fe0f","1f9e1","1f49b","1f49a","1f499","1f49c","1f5a4","1f90d","1f90e","1f494","1f495","1f49e","1f493","1f497","1f496","1f498","1f49d","1f48c","1f48b","2763_fe0f"]},
+    {tab:"VIP",vip:true,codes:[]}
+  ];
+  function charOf(code){
+    return code.split("_").map(function(h){try{return String.fromCodePoint(parseInt(h,16))}catch(_){return ""}}).join("");
+  }
+  var IMG="https://fonts.gstatic.com/s/e/notoemoji/latest/";
+
+  function isSeated(){
+    try{ if(typeof mySeatNumber!=="undefined" && mySeatNumber)return true; }catch(_){}
+    try{
+      if(typeof seatStates==="object" && seatStates){
+        var ids=[];
+        try{ if(typeof MY_ID!=="undefined" && MY_ID)ids.push(String(MY_ID)); }catch(_){}
+        try{ if(typeof MY_PUBLIC_ID!=="undefined" && MY_PUBLIC_ID)ids.push(String(MY_PUBLIC_ID)); }catch(_){}
+        for(var k in seatStates){
+          var st=seatStates[k]||{};
+          var vals=[st.id,st.uid,st.publicId].filter(Boolean).map(String);
+          for(var i=0;i<ids.length;i++){ if(vals.indexOf(ids[i])>-1)return true; }
+        }
+      }
+    }catch(_){}
+    return false;
+  }
+
+  /* ---------- naya button (purana #emojiBtn chhupa rehta hai; purana v2 usko hi hide karta rehta hai) ---------- */
+  var oldBtn=document.getElementById("emojiBtn");
+  var btn=null;
+  if(oldBtn&&oldBtn.parentNode){
+    try{ oldBtn.style.setProperty("display","none","important"); }catch(_){ oldBtn.style.display="none"; }
+    btn=oldBtn.cloneNode(true);
+    btn.id="vxaEmojiBtn";
+    btn.removeAttribute("style");
+    btn.removeAttribute("onclick");
+    btn.setAttribute("aria-label","Emoji");
+    oldBtn.parentNode.insertBefore(btn,oldBtn.nextSibling);
+  }
+
+  /* ---------- panel ---------- */
+  var bar=document.createElement("div");
+  bar.id="vxaEmojiBar";
+  var tabsEl=document.createElement("div");
+  tabsEl.className="vxa2-tabs";
+  var gridEl=document.createElement("div");
+  gridEl.className="vxa2-slide";
+  bar.appendChild(tabsEl);
+  bar.appendChild(gridEl);
+  document.body.appendChild(bar);
+
+  var barOpen=false, curCat=-1, curSeated=null, tabBtns=[];
+
+  function fillGrid(idx){
+    var seated=isSeated();
+    if(idx===curCat && seated===curSeated)return;
+    curCat=idx;
+    curSeated=seated;
+    tabBtns.forEach(function(b,i){b.classList.toggle("on",i===idx)});
+    gridEl.innerHTML="";
+    if(!seated){
+      var lk=document.createElement("div");
+      lk.className="vxa2-lock";
+      lk.textContent="Emoji bhejne ke liye pehle kisi seat par jao";
+      gridEl.appendChild(lk);
+      return;
+    }
+    if(!CATS[idx].codes.length){
+      var soon=document.createElement("div");
+      soon.className="vxa2-soon";
+      soon.textContent="VIP emojis jald aayenge";
+      gridEl.appendChild(soon);
+      return;
+    }
+    var frag=document.createDocumentFragment();
+    CATS[idx].codes.forEach(function(code){
+      var ch=charOf(code);
+      var rawSrc=IMG+code+"/512.webp";
+      var img=document.createElement("img");
+      img.className="vxa2-e";
+      img.alt="";
+      img.decoding="async";
+      img.draggable=false;
+      img.src=rawSrc;
+      img.onclick=function(){ pick(rawSrc,ch); };
+      img.onerror=function(){
+        var sp=document.createElement("span");
+        sp.className="vxa2-e";
+        sp.textContent=ch||"?";
+        sp.onclick=function(){ pick("",ch); };
+        if(img.parentNode)img.parentNode.replaceChild(sp,img);
+      };
+      frag.appendChild(img);
+    });
+    gridEl.appendChild(frag);
+  }
+
+  CATS.forEach(function(cat,i){
+    var b=document.createElement("button");
+    b.type="button";
+    b.className="vxa2-tab"+(cat.vip?" vxa2-vip":"");
+    b.textContent=cat.tab;
+    b.setAttribute("aria-label",cat.vip?"VIP emojis":"Emoji group "+(i+1));
+    b.onclick=function(){ fillGrid(i); gridEl.scrollTop=0; };
+    tabsEl.appendChild(b);
+    tabBtns.push(b);
+  });
+  fillGrid(0);
+
+  function pick(src,ch){
+    if(!isSeated()){
+      try{ if(typeof toast==="function")toast("Pehle kisi seat par jao."); }catch(_){}
+      closeBar();
+      return;
+    }
+    try{
+      if(typeof window.applyRoomEmoji==="function")window.applyRoomEmoji(src,ch);
+      else if(typeof window.sendSeatFx==="function")window.sendSeatFx("",src,ch||"");
+    }catch(_){}
+    closeBar();
+  }
+  function openBar(){
+    barOpen=true;
+    bar.classList.add("open");
+    fillGrid(curCat<0?0:curCat);
+  }
+  function closeBar(){
+    barOpen=false;
+    bar.classList.remove("open");
+  }
+  window.vxaCloseEmojiBar=closeBar;
+
+  function setBtn(){
+    if(btn)btn.style.display="";
+    if(barOpen)fillGrid(curCat<0?0:curCat);
+  }
+
+  if(btn){
+    btn.onclick=function(e){
+      try{ if(e&&e.stopPropagation)e.stopPropagation(); }catch(_){}
+      try{ var ep=document.getElementById("emojiPicker"); if(ep)ep.hidden=true; }catch(_){}
+      try{ var rp=document.getElementById("reactionPanel"); if(rp)rp.classList.remove("open"); }catch(_){}
+      if(barOpen)closeBar(); else openBar();
+    };
+  }
+
+  /* ---------- phone back button → panel neeche ---------- */
+  var prevConfirm=window.confirm;
+  window.confirm=function(msg){
+    if(barOpen){ closeBar(); return false; }
+    return prevConfirm.apply(window,arguments);
+  };
+  window.addEventListener("popstate",function(){ if(barOpen)closeBar(); });
+
+  setInterval(setBtn,350);
+  setBtn();
+})();
+           </script>
 </body>
 </html>
