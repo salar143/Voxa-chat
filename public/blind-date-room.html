@@ -5942,5 +5942,46 @@ window.addEventListener("popstate", function(){
   }
 })();
   </script>
+  <style>
+/* composer ka × button chhupao */
+#closeComposer{display:none !important}
+</style>
+<script>
+/* chat par tap → composer on; message send → composer khud hide */
+(function(){
+  if(window.__vxaComposerInit)return;
+  window.__vxaComposerInit=1;
+  try{
+    var xb=document.getElementById("closeComposer");
+    if(xb)xb.hidden=true;
+  }catch(_){}
+  var box=document.getElementById("chatBox");
+  if(box){
+    box.addEventListener("click",function(e){
+      var t=e.target;
+      if(t&&t.closest&&t.closest(".c-name,.c-pic,.join-box,button,a"))return;
+      try{
+        if(typeof setComposer==="function")setComposer(true);
+        var inp=document.getElementById("msgInput");
+        if(inp)setTimeout(function(){try{inp.focus()}catch(_){}},30);
+      }catch(_){}
+    });
+  }
+  var comp=document.getElementById("composer");
+  if(comp){
+    comp.addEventListener("submit",function(){
+      var inp=document.getElementById("msgInput");
+      var v=inp?inp.value.trim():"";
+      if(!v)return;
+      setTimeout(function(){
+        try{
+          if(typeof setComposer==="function")setComposer(false);
+          if(inp)inp.blur();
+        }catch(_){}
+      },0);
+    },true);
+  }
+})();
+</script>
 </body>
 </html>
