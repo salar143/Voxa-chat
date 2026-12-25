@@ -5883,5 +5883,64 @@ window.addEventListener("popstate", function(){
   obs.observe(box,{childList:true});
 })();
 </script>
+  <script>
+/* seat emoji ka color — blue + pink + yellow gradient */
+(function(){
+  if(window.__vxaGradInit)return;
+  window.__vxaGradInit=1;
+  function paint(img){
+    if(!img||img.tagName!=="IMG")return;
+    var src=img.getAttribute("src");
+    if(!src||img.dataset.vxaPainted)return;
+    img.dataset.vxaPainted="1";
+    var im=new Image();
+    im.crossOrigin="anonymous";
+    im.onload=function(){
+      try{
+        var n=160,c=document.createElement("canvas");
+        c.width=n;c.height=n;
+        var x=c.getContext("2d");
+        x.drawImage(im,0,0,n,n);
+        x.globalCompositeOperation="source-in";
+        var g=x.createLinearGradient(0,0,n,n);
+        g.addColorStop(0,"#2d9bff");
+        g.addColorStop(.32,"#4fd0ff");
+        g.addColorStop(.55,"#ff4fd8");
+        g.addColorStop(.78,"#ff8ae2");
+        g.addColorStop(1,"#ffe24d");
+        x.fillStyle=g;
+        x.fillRect(0,0,n,n);
+        img.src=c.toDataURL("image/png");
+      }catch(_){}
+    };
+    im.src=src;
+  }
+  var orig=window.seatFxByUser;
+  if(typeof orig==="function"){
+    window.seatFxByUser=function(uid,em,src){
+      var ok=orig.apply(this,arguments);
+      if(ok){
+        try{
+          var seat=(typeof seatElByUser==="function")?seatElByUser(String(uid||"")):null;
+          var av=seat?(seat.querySelector(".avatar")||seat):null;
+          if(av)paint(av.querySelector(".voxa-seat-fx"));
+        }catch(_){}
+      }
+      return ok;
+    };
+  }
+  var origFloat=window.floatRoomEmoji;
+  if(typeof origFloat==="function"){
+    window.floatRoomEmoji=function(){
+      var r=origFloat.apply(this,arguments);
+      try{
+        var l=document.getElementById("voxaFloatLayer");
+        if(l){var im=l.querySelector("img");if(im)paint(im);}
+      }catch(_){}
+      return r;
+    };
+  }
+})();
+  </script>
 </body>
 </html>
