@@ -6586,5 +6586,536 @@ window.addEventListener("popstate", function(){
   setBtn();
 })();
            </script>
+    <script>
+/* seat mute fix v4: mic mute karne par seat/profile kabhi na tute; stale sync se seat na ude; leave/kick turant lage */
+(function(){
+  if(window.__vxaSeatMuteFixV4)return;
+  window.__vxaSeatMuteFixV4=1;
+
+  var KEY="";
+  try{ KEY=(typeof seatKey!=="undefined"&&seatKey)?String(seatKey):""; }catch(_){ KEY=""; }
+  if(!KEY)return;
+
+  var origLoad=window.loadJSON;
+  var origSave=window.saveJSON;
+  var ALIVE_MS=35000;      /* itne time tak seat ko zinda maana jata hai (heartbeat 5s ka hai) */
+  var TOMB_FRESH_MS=15000; /* sirf fresh seat ka removal tombstone banta hai (leave/kick), expiry wala nahi */
+
+  var lastGood={};   /* seat -> last known good seat object */
+  var lastSig={};    /* seat -> last signature (lastSeen|muted|pic) */
+  var seenAt={};     /* seat -> local time jab seat ka data badla */
+
+  function rawSeats(){
+    try{ var v=JSON.parse(localStorage.getItem(KEY)||"null"); return (v&&typeof v==="object"&&!Array.isArray(v))?v:{}; }
+    catch(_){ return {}; }
+  }
+  function writeRaw(o){ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(_){} }
+  function seatSig(s){ return s?(String(s.lastSeen||"")+"|"+(s.muted?1:0)+"|"+(s.pic||"")):""; }
+  function stamp(k,s){
+    if(!s||typeof s!=="object")return;
+    var g=seatSig(s);
+    if(lastSig[k]!==g){ lastSig[k]=g; seenAt[k]=Date.now(); }
+    lastGood[k]=s;
+  }
+  function buildMine(){
+    var b={};
+    try{
+      if(typeof ME!=="undefined"&&ME){
+        b=Object.assign({},ME);
+        b.id=(typeof MY_ID!=="undefined"&&MY_ID)?MY_ID:ME.id;
+        b.uid=(typeof firstUserValue==="function")?firstUserValue(ME.uid,ME.publicId,ME.public_id,ME.voxaId,ME.voxa_id,(typeof MY_PUBLIC_ID!=="undefined"?MY_PUBLIC_ID:"")):(ME.uid||ME.publicId||ME.id);
+        b.publicId=(typeof firstUserValue==="function")?firstUserValue(ME.publicId,ME.public_id,ME.uid,ME.voxaId,ME.voxa_id,b.uid):(ME.publicId||ME.uid||ME.id);
+        b.name=ME.name||ME.nickname||"User";
+        b.pic=(typeof userPhoto==="function"?userPhoto(ME):ME.pic)||"";
+        b.pp=b.pic;
+      }
+    }catch(_){}
+    b.muted=(typeof micOn!=="undefined")?!micOn:false;
+    b.lastSeen=Date.now();
+    return b;
+  }
+  function mySeatKey(){
+    try{ if(typeof mySeatNumber!=="undefined"&&mySeatNumber!==null&&mySeatNumber!=="")return String(mySeatNumber); }catch(_){}
+    return null;
+  }
+
+  /* ---------- loadJSON: seats padhte hi stale/adhoora state self-heal karo ---------- */
+  window.loadJSON=function(key,fb){
+    if(key!==KEY)return origLoad(key,fb);
+    var r=rawSeats();
+    var rm=(r&&r._vxrm&&typeof r._vxrm==="object")?r._vxrm:{};
+    var o={};
+    Object.keys(r).forEach(function(k){ if(k!=="_vxrm")o[k]=r[k]; });
+    var now=Date.now(), healed=false, dirty=false;
+
+    /* 1) jo seats aayi hain unhe stamp karo */
+    Object.keys(o).forEach(function(k){
+      if(!/^\d+$/.test(k))return;
+      stamp(k,o[k]);
+      var ls=Number(o[k]&&o[k].lastSeen)||0;
+      /* tombstone ke baad bhi purani copy aa gayi ho to hata do */
+      if(rm[k]!==undefined && ls<=Number(rm[k]||0)){ delete o[k]; healed=true; dirty=true; }
+      else if(rm[k]!==undefined && ls>Number(rm[k]||0)){ delete rm[k]; dirty=true; }
+    });
+
+    /* 2) zinda seats jo storage se gayab kar di gayi thi (stale sync) unhe wapas lao */
+    Object.keys(lastGood).forEach(function(k){
+      if(o[k])return;
+      var lk=lastGood[k]||{};
+      var ls=Number(lk.lastSeen)||0;
+      if(rm[k]!==undefined && Number(rm[k]||0)>=ls){
+        /* ye seat jaanke hatayi gayi hai (leave/kick) */
+        delete lastGood[k]; delete lastSig[k]; delete seenAt[k];
+        return;
+      }
+      if(seenAt[k] && now-seenAt[k]<ALIVE_MS){
+        o[k]=Object.assign({},lk);
+        healed=true; dirty=true;
+      }
+    });
+
+    /* 3) apni seat: seated hoon to seat hamesha wapas aayegi, aur lastSeen fresh rahega */
+    var mk=mySeatKey();
+    if(mk){
+      if(!o[mk]){
+        if(!(rm[mk]!==undefined)){
+          var b=buildMine();
+          o[mk]=b; stamp(mk,b);
+          healed=true; dirty=true;
+        }
+      }
+      if(o[mk]){
+        o[mk]=Object.assign({},o[mk],{lastSeen:now});
+        dirty=true;
+      }
+    }
+
+    if(dirty){
+      var stored={};
+      Object.keys(o).forEach(function(k){ stored[k]=o[k]; });
+      if(Object.keys(rm).length)stored._vxrm=rm;
+      writeRaw(stored);
+      /* heal hua to baaki devices ko bhi bhej do (publish), par loop na ho */
+      if(healed){ try{ origSave(KEY,stored); }catch(_){} }
+    }
+    return o;
+  };
+
+  /* ---------- saveJSON: removal (leave/kick) ka tombstone banao, stale removal se bacho ---------- */
+  window.saveJSON=function(key,v){
+    if(key!==KEY)return origSave(key,v);
+    var clean={}, now=Date.now();
+    if(v&&typeof v==="object"){
+      Object.keys(v).forEach(function(k){ if(/^\d+$/.test(k))clean[k]=v[k]; });
+      if(v._vxrm&&typeof v._vxrm==="object"){
+        clean._vxrm=Object.assign({},v._vxrm);
+      }
+    }
+    var r=rawSeats();
+    var rm=(r&&r._vxrm&&typeof r._vxrm==="object")?Object.assign({},r._vxrm):{};
+    if(clean._vxrm){ Object.keys(clean._vxrm).forEach(function(k){ rm[k]=Math.max(Number(rm[k]||0),Number(clean._vxrm[k]||0)); }); delete clean._vxrm; }
+
+    /* naye seats stamp karo */
+    Object.keys(clean).forEach(function(k){
+      var s=clean[k]; if(!s||typeof s!=="object")return;
+      stamp(k,s);
+      var ls=Number(s.lastSeen)||0;
+      if(rm[k]!==undefined && ls>Number(rm[k]||0))delete rm[k];
+    });
+
+    /* jo zinda seats is save me nahi hain = jaanke hatayi gayi (leave/kick/shuffle) */
+    Object.keys(lastGood).forEach(function(k){
+      if(clean[k])return;
+      if(!seenAt[k])return;
+      if(rm[k]!==undefined)return;
+      var lk=lastGood[k]||{};
+      var ls=Number(lk.lastSeen)||0;
+      if(now-ls<TOMB_FRESH_MS && now-(seenAt[k]||0)<TOMB_FRESH_MS){
+        rm[k]=Math.max(ls,now);
+      }
+      delete lastGood[k]; delete lastSig[k]; delete seenAt[k];
+    });
+
+    if(Object.keys(rm).length)clean._vxrm=rm;
+    origSave(KEY,clean);
+  };
+
+  /* ---------- toggleMic: mute/unmute me seat safe rahe ---------- */
+  window.toggleMic=function(){
+    var stream=null;
+    try{ stream=(typeof localStream!=="undefined")?localStream:null; }catch(_){}
+    var on=false;
+    try{ on=!!micOn; }catch(_){}
+    if(on){
+      if(stream){ try{ stream.getTracks().forEach(function(t){ if(t.kind==="audio")t.enabled=false; }); }catch(_){} }
+      try{ micOn=false; }catch(_){}
+      try{ E("micBtn").classList.add("muted"); }catch(_){}
+      try{ toast("Microphone muted"); }catch(_){}
+    }else{
+      if(stream){ try{ stream.getTracks().forEach(function(t){ if(t.kind==="audio")t.enabled=true; }); }catch(_){} }
+      else{ try{ startMic(); }catch(_){} return; }
+      try{ micOn=true; }catch(_){}
+      try{ E("micBtn").classList.remove("muted"); }catch(_){}
+      try{ toast("Microphone unmuted"); }catch(_){}
+    }
+    try{
+      var mk=mySeatKey();
+      if(mk){
+        var cur=loadJSON(KEY,{});
+        if(!cur[mk])cur[mk]=buildMine();
+        cur[mk].muted=!micOn;
+        cur[mk].lastSeen=Date.now();
+        if(typeof seatStates!=="undefined")seatStates=cur;
+        origSave(KEY,cur);
+      }
+      if(typeof renderSeats==="function")renderSeats();
+    }catch(_){}
+  };
+
+})();
+    </script>
+    <style>
+/* emoji bar v5: 5 tabs (🎲 dice chat, ✌️, 😊, ❤️, VIP); dice chat me hamesha; seat emoji normal + moving; ek hi emoji icon */
+#emojiBtn{display:none !important}
+.seat .avatar{overflow:hidden !important}
+#vxa5Bar{position:fixed;left:0;right:0;margin:0 auto;bottom:0;width:100%;max-width:480px;z-index:99999;background:#141018;border-top:1px solid #ffffff1f;border-radius:18px 18px 0 0;padding:10px 10px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #000000a6;display:none}
+#vxa5Bar.open{display:block}
+.vxa5-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:8px}
+.vxa5-tab{height:46px;font-size:25px;line-height:1;border-radius:14px;border:1px solid #ffffff1f;background:#ffffff0d;display:flex;align-items:center;justify-content:center;animation:none !important;transition:none !important;cursor:pointer}
+.vxa5-tab.on{background:linear-gradient(135deg,#7c4dff66,#e34bed66);border-color:#ffffff66;box-shadow:0 0 0 1px #ffffff40 inset}
+.vxa5-tab.vxa5-vip{font-size:17px;font-weight:800;letter-spacing:1px;color:#ffd54f;background:linear-gradient(135deg,#7c4dff2e,#ffb3002e);border-color:#ffd54f59}
+.vxa5-tab.vxa5-vip.on{background:linear-gradient(135deg,#7c4dff66,#ffb30066);border-color:#ffd54fcc}
+.vxa5-msg{grid-column:1/-1;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;font-weight:600;padding:10px}
+.vxa5-msg.lock{color:#ffd9c9}
+.vxa5-msg.soon{color:#ffd54f;font-size:15px;font-weight:700;letter-spacing:.3px}
+.vxa5-slide{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;height:196px;overflow-y:auto;overscroll-behavior:contain;padding:2px;scrollbar-width:none}
+.vxa5-slide::-webkit-scrollbar{display:none}
+.vxa5-e{width:100%;height:42px;object-fit:contain;background:#ffffff0a;border:1px solid #ffffff14;border-radius:10px;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;animation:none !important;transition:none !important;user-select:none;-webkit-user-select:none}
+/* seat par emoji: sirf avatar circle ke andar, normal emoji, use karne par move karta hai */
+.vxa5-fx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:40;font-size:calc(clamp(42px,12.8vw,59px) * .86);line-height:1;opacity:0;animation:vxa5fx 2.6s ease-in-out forwards;will-change:transform,opacity}
+@keyframes vxa5fx{
+  0%{opacity:0;transform:scale(.2) rotate(-28deg)}
+  10%{opacity:1;transform:scale(1.1) rotate(12deg)}
+  20%{transform:scale(.94) rotate(-10deg) translateY(1px)}
+  30%{transform:scale(1.06) rotate(9deg) translateY(-2px)}
+  40%{transform:scale(.98) rotate(-7deg) translateY(1px)}
+  50%{transform:scale(1.04) rotate(6deg) translateY(-2px)}
+  60%{transform:scale(1) rotate(-4deg) translateY(0)}
+  70%{transform:scale(1.02) rotate(3deg) translateY(-1px);opacity:1}
+  82%{transform:scale(1) rotate(-1deg);opacity:1}
+  100%{opacity:0;transform:scale(.9) rotate(0)}
+}
+/* chat dice: roll hota hua aata hai, phir random face par rukta hai */
+.vxa5-dice{display:inline-block;width:34px;height:34px;vertical-align:middle;animation:vxa5roll .95s cubic-bezier(.25,.6,.35,1) both}
+.vxa5-face{display:block;width:100%;height:100%;border-radius:7px;background-color:#fff;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px #00000038,0 2px 5px #00000066}
+@keyframes vxa5roll{
+  0%{transform:translate(-44px,-4px) rotate(-180deg) scale(.7)}
+  25%{transform:translate(24px,-9px) rotate(130deg) scale(1.06)}
+  50%{transform:translate(-18px,2px) rotate(-95deg) scale(.98)}
+  75%{transform:translate(11px,-1px) rotate(55deg) scale(1.02)}
+  100%{transform:translate(0,0) rotate(0deg) scale(1)}
+}
+/* chat mukka (stone paper scissor): 👊 ✌️ 🖐️ ghumta hai, phir ek par rukta hai */
+.vxa5-rps{position:relative;display:inline-block;width:36px;height:36px;vertical-align:middle;animation:vxa5shake .18s linear 6}
+.vxa5-rps span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;line-height:1;opacity:0;animation:vxa5blink .54s steps(1,end) 2 forwards}
+.vxa5-rps .h0{animation-delay:0s}
+.vxa5-rps .h1{animation-delay:.18s}
+.vxa5-rps .h2{animation-delay:.36s}
+.vxa5-rps[data-v="0"] .h0{animation:vxa5blink .54s steps(1,end) 2 forwards,vxa5fin .15s ease 1.5s forwards}
+.vxa5-rps[data-v="1"] .h1{animation-delay:0s;animation:vxa5blink .54s steps(1,end) 2 forwards,vxa5fin .15s ease 1.5s forwards}
+.vxa5-rps[data-v="2"] .h2{animation-delay:0s;animation:vxa5blink .54s steps(1,end) 2 forwards,vxa5fin .15s ease 1.5s forwards}
+@keyframes vxa5blink{0%{opacity:1}33.33%{opacity:0}100%{opacity:0}}
+@keyframes vxa5fin{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+@keyframes vxa5shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg) translateX(-2px)}75%{transform:rotate(10deg) translateX(2px)}}
+</style>
+<script>
+/* emoji bar v5 */
+(function(){
+  if(window.__vxaEmojiBarV5)return;
+  window.__vxaEmojiBarV5=1;
+  try{ var _ob=document.getElementById("vxaEmojiBar"); if(_ob)_ob.remove(); }catch(_){}
+  try{ var _op=document.getElementById("vxaEmojiPanel"); if(_op)_op.remove(); }catch(_){}
+  try{ var _o5=document.getElementById("vxa5Bar"); if(_o5)_o5.remove(); }catch(_){}
+
+  var IMG="https://fonts.gstatic.com/s/e/notoemoji/latest/";
+  var CATS=[
+    {tab:"🎲",dice:true,items:[{kind:"dice",code:"1f3b2"},{kind:"rps",code:"1f44a"}]},
+    {tab:"✌️",codes:["270c_fe0f","1f91c","1f91b","1faf4","1faf2","1f44c","1f448","1f449","1f64f","1f44d","1f44e","1f44b","1f44f","1faf0"]},
+    {tab:"😊",codes:["1f970","1f618","1f614","1f97a","1f601","1f621","1f612","1f62d","1f979","1f602","1f923","1f60d","1f60b","1f61c","1f633","1f60f","1f971","1fae3","1f92d","1f62a","1f60e","1f973","1f922","1f637","1f975","1f631"]},
+    {tab:"❤️",codes:["1f49e","1f497","2764_fe0f_200d_1fa79","1f494","2764_fe0f_200d_1f525","1f48b","1f49d","1f498","1f496","1f5a4","1f90d","1f440","1f339"]},
+    {tab:"VIP",vip:true,codes:[]}
+  ];
+  function charOf(code){
+    return code.split("_").map(function(h){try{return String.fromCodePoint(parseInt(h,16))}catch(_){return ""}}).join("");
+  }
+  function isSeated(){
+    try{ if(typeof mySeatNumber!=="undefined" && mySeatNumber)return true; }catch(_){}
+    try{
+      if(typeof seatStates==="object" && seatStates){
+        var ids=[];
+        try{ if(typeof MY_ID!=="undefined" && MY_ID)ids.push(String(MY_ID)); }catch(_){}
+        try{ if(typeof MY_PUBLIC_ID!=="undefined" && MY_PUBLIC_ID)ids.push(String(MY_PUBLIC_ID)); }catch(_){}
+        for(var k in seatStates){
+          if(!/^\d+$/.test(k))continue;
+          var st=seatStates[k]||{};
+          var vals=[st.id,st.uid,st.publicId].filter(Boolean).map(String);
+          for(var i=0;i<ids.length;i++){ if(vals.indexOf(ids[i])>-1)return true; }
+        }
+      }
+    }catch(_){}
+    return false;
+  }
+
+  /* ---------- ek hi emoji icon (hamesha visible) ---------- */
+  var btn=document.getElementById("vxaEmojiBtn");
+  if(!btn){
+    var ob=document.getElementById("emojiBtn");
+    if(ob&&ob.parentNode){
+      try{ ob.style.setProperty("display","none","important"); }catch(_){}
+      btn=ob.cloneNode(true);
+      btn.id="vxaEmojiBtn";
+      btn.removeAttribute("style");
+      btn.removeAttribute("onclick");
+      btn.setAttribute("aria-label","Emoji");
+      ob.parentNode.insertBefore(btn,ob.nextSibling);
+    }
+  }
+
+  /* ---------- panel ---------- */
+  var bar=document.createElement("div");
+  bar.id="vxa5Bar";
+  var tabsEl=document.createElement("div");
+  tabsEl.className="vxa5-tabs";
+  var gridEl=document.createElement("div");
+  gridEl.className="vxa5-slide";
+  bar.appendChild(tabsEl);
+  bar.appendChild(gridEl);
+  document.body.appendChild(bar);
+
+  var barOpen=false, cur=-1, curSeated=null, tabBtns=[];
+
+  function msgEl(cls,txt){
+    var d=document.createElement("div");
+    d.className="vxa5-msg "+cls;
+    d.textContent=txt;
+    return d;
+  }
+  function fillGrid(idx){
+    var seated=isSeated();
+    if(idx===cur&&seated===curSeated)return;
+    cur=idx; curSeated=seated;
+    tabBtns.forEach(function(b,i){b.classList.toggle("on",i===idx)});
+    gridEl.innerHTML="";
+    var cat=CATS[idx];
+    if(cat.dice){
+      cat.items.forEach(function(it){
+        var ch=it.kind==="dice"?"🎲":"👊";
+        var img=document.createElement("img");
+        img.className="vxa5-e"; img.alt=""; img.decoding="async"; img.draggable=false;
+        img.src=IMG+it.code+"/512.webp";
+        img.onclick=function(){ pickDice(it.kind); };
+        img.onerror=function(){
+          var sp=document.createElement("span");
+          sp.className="vxa5-e"; sp.textContent=ch;
+          sp.onclick=function(){ pickDice(it.kind); };
+          if(img.parentNode)img.parentNode.replaceChild(sp,img);
+        };
+        gridEl.appendChild(img);
+      });
+      return;
+    }
+    if(cat.vip){ gridEl.appendChild(msgEl("soon","VIP emojis jald aayenge")); return; }
+    if(!seated){ gridEl.appendChild(msgEl("lock","Emoji bhejne ke liye pehle kisi seat par jao")); return; }
+    var frag=document.createDocumentFragment();
+    cat.codes.forEach(function(code){
+      var ch=charOf(code);
+      var img=document.createElement("img");
+      img.className="vxa5-e"; img.alt=""; img.decoding="async"; img.draggable=false;
+      img.src=IMG+code+"/512.webp";
+      img.onclick=function(){ pick(ch); };
+      img.onerror=function(){
+        var sp=document.createElement("span");
+        sp.className="vxa5-e"; sp.textContent=ch||"?";
+        sp.onclick=function(){ pick(ch); };
+        if(img.parentNode)img.parentNode.replaceChild(sp,img);
+      };
+      frag.appendChild(img);
+    });
+    gridEl.appendChild(frag);
+  }
+
+  CATS.forEach(function(cat,i){
+    var b=document.createElement("button");
+    b.type="button";
+    b.className="vxa5-tab"+(cat.vip?" vxa5-vip":"");
+    b.textContent=cat.tab;
+    b.setAttribute("aria-label",cat.vip?"VIP emojis":("Emoji group "+(i+1)));
+    b.onclick=function(){ fillGrid(i); gridEl.scrollTop=0; };
+    tabsEl.appendChild(b);
+    tabBtns.push(b);
+  });
+  fillGrid(0);
+
+  function openBar(){
+    barOpen=true;
+    bar.classList.add("open");
+    fillGrid(cur<0?0:cur);
+  }
+  function closeBar(){
+    barOpen=false;
+    bar.classList.remove("open");
+  }
+  window.vxa5CloseBar=closeBar;
+
+  function pick(ch){
+    if(!isSeated()){
+      try{ if(typeof toast==="function")toast("Pehle kisi seat par jao."); }catch(_){}
+      closeBar();
+      return;
+    }
+    try{ if(typeof window.sendSeatFx==="function")window.sendSeatFx(ch,"",ch); }catch(_){}
+    closeBar();
+  }
+  function pickDice(kind){
+    try{ addWidget(kind); }catch(_){}
+    closeBar();
+  }
+
+  if(btn){
+    btn.onclick=function(e){
+      try{ if(e&&e.stopPropagation)e.stopPropagation(); }catch(_){}
+      try{ var ep=document.getElementById("emojiPicker"); if(ep)ep.hidden=true; }catch(_){}
+      try{ var rp=document.getElementById("reactionPanel"); if(rp)rp.classList.remove("open"); }catch(_){}
+      if(barOpen)closeBar(); else openBar();
+    };
+  }
+
+  /* ---------- seat par emoji (normal, moving, circle ke andar) ---------- */
+  function seatByNo(n){
+    n=parseInt(n,10);
+    if(!n||n<1)return null;
+    try{ var a=document.getElementById("seatsArea"); return a?(a.querySelectorAll(".seat")[n-1]||null):null; }catch(_){ return null; }
+  }
+  function mySeatEl(){
+    try{ if(typeof mySeatNumber!=="undefined"&&mySeatNumber)return seatByNo(mySeatNumber); }catch(_){}
+    return seatForIds();
+  }
+  function seatForIds(id1,id2,name){
+    try{
+      var st=(typeof seatStates!=="undefined"&&seatStates)?seatStates:{};
+      var ids=[id1,id2].filter(Boolean).map(String).filter(function(v){return v!=="undefined"&&v!=="null"&&v!=="guest"&&v!=="user"});
+      var keys=Object.keys(st);
+      for(var i=0;i<keys.length;i++){
+        var k=keys[i]; if(!/^\d+$/.test(k))continue;
+        var s=st[k]||{};
+        var vals=[s.id,s.uid,s.publicId].filter(Boolean).map(String);
+        for(var j=0;j<ids.length;j++){ if(vals.indexOf(ids[j])>-1)return seatByNo(k); }
+      }
+      if(name){
+        var hit=null,cnt=0;
+        for(var i2=0;i2<keys.length;i2++){
+          var k2=keys[i2]; if(!/^\d+$/.test(k2))continue;
+          var s2=st[k2]||{};
+          if(String(s2.name||"")===String(name)){ hit=k2; cnt++; }
+        }
+        if(cnt===1)return seatByNo(hit);
+      }
+    }catch(_){}
+    return null;
+  }
+  function showFx(seat,ch){
+    if(!seat||!ch)return false;
+    var av=seat.querySelector(".avatar")||seat;
+    var old=av.querySelectorAll(".vxa5-fx,.voxa-seat-fx");
+    for(var i=0;i<old.length;i++){ try{old[i].remove()}catch(_){} }
+    var sp=document.createElement("span");
+    sp.className="vxa5-fx";
+    sp.textContent=ch;
+    av.appendChild(sp);
+    setTimeout(function(){ try{ if(sp.parentNode)sp.parentNode.removeChild(sp); }catch(_){} },2800);
+    return true;
+  }
+
+  window.seatFxByUser=function(uid,em,src){
+    var seat=seatForIds(uid,null);
+    if(!seat){
+      /* apna hi uid ho to apni seat par */
+      var mine=[];
+      try{ if(typeof MY_ID!=="undefined"&&MY_ID)mine.push(String(MY_ID)); }catch(_){}
+      try{ if(typeof MY_PUBLIC_ID!=="undefined"&&MY_PUBLIC_ID)mine.push(String(MY_PUBLIC_ID)); }catch(_){}
+      if(uid&&mine.indexOf(String(uid))>-1)seat=mySeatEl();
+    }
+    return showFx(seat,em||"");
+  };
+  window.sendSeatFx=function(em,src,ch){
+    var chs=ch||em||"";
+    if(!chs)return;
+    showFx(mySeatEl(),chs);
+    try{
+      var uid=(typeof MY_PUBLIC_ID!=="undefined"&&MY_PUBLIC_ID)||MY_ID;
+      if(window.VOXA_RT)VOXA_RT.sendReaction({id:MY_ID,uid:uid,em:chs,src:"",ch:chs,name:(typeof ME!=="undefined"&&ME&&ME.name)||"User"});
+    }catch(_){}
+  };
+  window.applyRoomEmoji=function(src,ch){
+    if(!ch)return;
+    if(!isSeated()){ try{ if(typeof toast==="function")toast("Pehle kisi seat par jao."); }catch(_){} return; }
+    window.sendSeatFx(ch,"",ch);
+  };
+
+  /* ---------- chat dice / mukka ---------- */
+  var PIPS={
+    1:[[50,50,15]],
+    2:[[25,25,12.5],[75,75,12.5]],
+    3:[[25,25,12.5],[50,50,12.5],[75,75,12.5]],
+    4:[[25,25,12.5],[75,25,12.5],[25,75,12.5],[75,75,12.5]],
+    5:[[25,25,12.5],[75,25,12.5],[50,50,12.5],[25,75,12.5],[75,75,12.5]],
+    6:[[25,22,12.5],[75,22,12.5],[25,50,12.5],[75,50,12.5],[25,78,12.5],[75,78,12.5]]
+  };
+  function pipBg(n){
+    var a=PIPS[n]||PIPS[1];
+    return a.map(function(p){
+      return "radial-gradient(circle at "+p[0]+"% "+p[1]+"%, #1c1c1c 0 "+(p[2]-1)+"%, rgba(0,0,0,0) "+p[2]+"%)";
+    }).join(",");
+  }
+  function addWidget(kind){
+    var box=document.getElementById("chatBox");
+    if(!box)return;
+    var inner="";
+    if(kind==="dice"){
+      var v=1+Math.floor(Math.random()*6);
+      inner='<span class="vxa5-dice"><span class="vxa5-face" style="background-image:'+pipBg(v)+'"></span></span>';
+    }else{
+      var v2=Math.floor(Math.random()*3);
+      inner='<span class="vxa5-rps" data-v="'+v2+'"><span class="h0">👊</span><span class="h1">✌️</span><span class="h2">🖐️</span></span>';
+    }
+    var r=document.createElement("div");
+    r.className="msg chat-msg";
+    try{
+      r.innerHTML=picHtml(ME)+'<div class="c-body"><div><span class="c-name">'+(ME.name||"User")+'</span>'+roleTag(ME)+'</div>'+tagsLine(ME)+'<div><span class="c-txt">'+inner+'</span></div></div>';
+    }catch(_){
+      r.innerHTML='<div class="c-body"><div><span class="c-txt">'+inner+'</span></div></div>';
+    }
+    box.append(r);
+    try{ if(typeof addChatToStore==="function")addChatToStore(r.outerHTML); }catch(_){}
+    box.scrollTop=box.scrollHeight;
+  }
+
+  /* ---------- phone back button → panel neeche ---------- */
+  var prevConfirm=window.confirm;
+  window.confirm=function(msg){
+    if(barOpen){ closeBar(); return false; }
+    return prevConfirm.apply(window,arguments);
+  };
+  window.addEventListener("popstate",function(){ if(barOpen)closeBar(); });
+
+  /* button hamesha visible; seat badle to slide refresh */
+  function tick(){
+    if(btn)btn.style.display="";
+    if(barOpen)fillGrid(cur<0?0:cur);
+  }
+  setInterval(tick,300);
+  tick();
+})();
+</script>
 </body>
 </html>
