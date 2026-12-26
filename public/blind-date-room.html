@@ -7870,5 +7870,207 @@ window.addEventListener("popstate", function(){
   };
 })();
                                 </script>
+    <script>
+/* v10: seat switch turant + ek ID sirf ek seat par (purani seat slow remove nahi hogi); kisi bhi open slide ke bahar tap -> slide band */
+(function(){
+  if(window.__vxaEmojiBarV10)return;
+  window.__vxaEmojiBarV10=1;
+
+  /* ================= PART 1: seat switch fast + duplicate ID kabhi nahi ================= */
+  var KEY="";
+  try{ KEY=(typeof seatKey!=="undefined"&&seatKey)?String(seatKey):""; }catch(_){ KEY=""; }
+
+  function myIds(){
+    var a=[];
+    function add(v){ if(v===undefined||v===null)return; v=String(v); if(!v||v==="undefined"||v==="null"||v==="guest"||v==="user")return; if(a.indexOf(v)<0)a.push(v); }
+    try{ add(MY_ID); }catch(_){}
+    try{ add(MY_PUBLIC_ID); }catch(_){}
+    try{ if(typeof ME!=="undefined"&&ME){ add(ME.id); add(ME.uid); add(ME.publicId); } }catch(_){}
+    return a;
+  }
+  function isDupSeat(k,map,keep,ids){
+    if(!/^\d+$/.test(k))return false;
+    if(keep && k===keep)return false;
+    var s=map[k]||{};
+    if(!s||typeof s!=="object")return false;
+    var vals=[s.id,s.uid,s.publicId].filter(Boolean).map(String);
+    for(var j=0;j<ids.length;j++){ if(vals.indexOf(ids[j])>-1)return true; }
+    return false;
+  }
+  /* agar meri ID kisi dusri seat par bhi hai to turant hata do (sirf ek seat par rahunga) */
+  function cleanSeats(map){
+    if(!KEY||!map||typeof map!=="object")return false;
+    var ids=myIds();
+    if(!ids.length)return false;
+    var keep=null;
+    try{ if(typeof mySeatNumber!=="undefined"&&mySeatNumber!==null&&mySeatNumber!=="")keep=String(mySeatNumber); }catch(_){}
+    var changed=false;
+    var keys=Object.keys(map);
+    for(var i=0;i<keys.length;i++){
+      if(isDupSeat(keys[i],map,keep,ids)){ delete map[keys[i]]; changed=true; }
+    }
+    return changed;
+  }
+
+  try{
+    var prevLoad=window.loadJSON;
+    var prevSave=window.saveJSON;
+    var prevRender=window.renderSeats;
+    var prevJoin=window.joinSeat;
+
+    window.loadJSON=function(key,fb){
+      var r=prevLoad.apply(this,arguments);
+      if(KEY && key===KEY && r && typeof r==="object"){
+        try{
+          if(cleanSeats(r)){
+            try{ prevSave.call(window,KEY,r); }catch(_){}
+          }
+        }catch(_){}
+      }
+      return r;
+    };
+    window.saveJSON=function(key,v){
+      if(KEY && key===KEY && v && typeof v==="object"){
+        try{ cleanSeats(v); }catch(_){}
+      }
+      return prevSave.apply(this,arguments);
+    };
+    if(typeof prevRender==="function"){
+      window.renderSeats=function(){
+        try{
+          if(KEY && typeof seatStates==="object" && seatStates && typeof mySeatNumber!=="undefined" && mySeatNumber){
+            if(cleanSeats(seatStates)){ try{ prevSave.call(window,KEY,seatStates); }catch(_){} }
+          }
+        }catch(_){}
+        return prevRender.apply(this,arguments);
+      };
+    }
+
+    if(typeof prevJoin==="function"){
+      window.joinSeat=function(n){
+        n=parseInt(n,10);
+        if(!n)return;
+        var cur=null;
+        try{ cur=mySeatNumber; }catch(_){}
+        /* seated nahi ho ya wahi seat -> normal join */
+        if(!cur || String(cur)===String(n)){
+          return prevJoin.apply(this,arguments);
+        }
+        /* seat switch: purani seat turant hatao, phir nayi seat par jao */
+        var oldSnap=null, oldMuted=false;
+        try{
+          seatStates=loadJSON(KEY,{});
+          if(seatStates[n]){ toast("Seat occupied."); return; }
+          oldSnap=seatStates[cur]||null;
+          oldMuted=!!(oldSnap&&oldSnap.muted);
+          if(seatStates[cur])delete seatStates[cur];
+          mySeatNumber=null;
+          saveJSON(KEY,seatStates);   /* purani seat ka removal turant save + publish */
+          renderSeats();              /* purani seat turant khali dikhe */
+        }catch(_){}
+        try{ prevJoin.call(this,n); }catch(_){}
+        var now=null;
+        try{ now=mySeatNumber; }catch(_){}
+        if(String(now)===String(n)){
+          if(oldMuted){
+            try{
+              seatStates=loadJSON(KEY,{});
+              if(seatStates[n]){ seatStates[n].muted=true; saveJSON(KEY,seatStates); renderSeats(); }
+            }catch(_){}
+          }
+          try{ toast("Seat "+cur+" se seat "+n+" par aa gaye."); }catch(_){}
+        }else{
+          /* switch fail -> purani seat wapas */
+          try{
+            seatStates=loadJSON(KEY,{});
+            if(oldSnap && !seatStates[cur]){
+              seatStates[cur]=oldSnap;
+              mySeatNumber=cur;
+              saveJSON(KEY,seatStates);
+              renderSeats();
+              toast("Seat change nahi hua — purani seat par ho.");
+            }
+          }catch(_){}
+        }
+      };
+    }
+  }catch(_){}
+
+  /* ================= PART 2: kisi bhi open slide/menu ke bahar tap -> khud band ================= */
+  function closest(t,sel){
+    try{ return !!(t&&t.closest&&t.closest(sel)); }catch(_){ return false; }
+  }
+  function isEmojiBtn(t){ return closest(t,"#vxaEmojiBtn")||closest(t,"#emojiBtn"); }
+
+  document.addEventListener("pointerdown",function(ev){
+    var t=ev.target;
+    if(!t)return;
+    var closed=false;
+
+    /* 1) Emoji slide (#vxa5Bar) */
+    try{
+      var bar=document.getElementById("vxa5Bar");
+      if(bar&&bar.classList.contains("open")){
+        var insideBar=(t===bar||bar.contains(t));
+        if(!insideBar && !isEmojiBtn(t)){
+          /* v5 bar ka apna closeBar (barOpen state bhi sync karta hai) */
+          if(typeof window.vxa5CloseBar==="function")window.vxa5CloseBar();
+          else {
+            var eb=document.getElementById("vxaEmojiBtn")||document.getElementById("emojiBtn");
+            if(eb&&typeof eb.click==="function"){ try{ eb.click(); }catch(_){} }
+            bar.classList.remove("open");
+          }
+          closed=true;
+        }
+      }
+    }catch(_){}
+
+    /* 2) Bottom sheet panel (kisi bhi icon se khula panel) */
+    try{
+      var p=document.getElementById("panel");
+      if(p&&!p.hidden){
+        var insideP=(t===p||p.contains(t));
+        if(!insideP){
+          if(typeof closePanel==="function")closePanel();
+          else { p.hidden=true; var ov=document.getElementById("overlay"); if(ov)ov.hidden=true; }
+          closed=true;
+        }
+      }
+    }catch(_){}
+
+    /* 3) Room menu (4-dot wala slide) */
+    try{
+      var rm=document.getElementById("roomMenu");
+      if(rm&&!rm.hidden){
+        var insideRm=(t===rm||rm.contains(t));
+        if(!insideRm && !closest(t,"#moreBtn")){
+          if(typeof closeRoomMenu==="function")closeRoomMenu();
+          else rm.hidden=true;
+          closed=true;
+        }
+      }
+    }catch(_){}
+
+    /* 4) purana emoji picker box */
+    try{
+      var ep=document.getElementById("emojiPicker");
+      if(ep&&!ep.hidden&&!ep.contains(t)){
+        ep.hidden=true;
+        closed=true;
+      }
+    }catch(_){}
+
+    /* slide band hua to wahi tap kisi aur button ko na khole */
+    if(closed){
+      var stop=function(e2){
+        try{ e2.stopPropagation(); e2.preventDefault(); }catch(_){}
+        document.removeEventListener("click",stop,true);
+      };
+      document.addEventListener("click",stop,true);
+      setTimeout(function(){ document.removeEventListener("click",stop,true); },450);
+    }
+  },true);
+})();
+    </script>
 </body>
 </html>
