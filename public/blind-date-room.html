@@ -7870,11 +7870,11 @@ window.addEventListener("popstate", function(){
   };
 })();
                                 </script>
-      <script>
-/* v11: v10 fixes + do boxes chote + khali (future use) */
+     <script>
+/* v12: v11 fixes + seat theme match + seat lock (admin/owner) + permanent follow */
 (function(){
-  if(window.__vxaEmojiBarV11)return;
-  window.__vxaEmojiBarV11=1;
+  if(window.__vxaEmojiBarV12)return;
+  window.__vxaEmojiBarV12=1;
 
   /* ================= PART 1: seat switch fast + duplicate ID kabhi nahi ================= */
   var KEY="";
@@ -7919,7 +7919,7 @@ window.addEventListener("popstate", function(){
 
     window.loadJSON=function(key,fb){
       var r=prevLoad.apply(this,arguments);
-      if(KEY && key===KEY && r && typeof r=="object"){
+      if(KEY && key===KEY && r && typeof r==="object"){
         try{
           if(cleanSeats(r)){
             try{ prevSave.call(window,KEY,r); }catch(_){}
@@ -7929,7 +7929,7 @@ window.addEventListener("popstate", function(){
       return r;
     };
     window.saveJSON=function(key,v){
-      if(KEY && key===KEY && v && typeof v=="object"){
+      if(KEY && key===KEY && v && typeof v==="object"){
         try{ cleanSeats(v); }catch(_){}
       }
       return prevSave.apply(this,arguments);
@@ -7937,7 +7937,7 @@ window.addEventListener("popstate", function(){
     if(typeof prevRender==="function"){
       window.renderSeats=function(){
         try{
-          if(KEY && typeof seatStates=="object" && seatStates && typeof mySeatNumber!=="undefined" && mySeatNumber){
+          if(KEY && typeof seatStates==="object" && seatStates && typeof mySeatNumber!=="undefined" && mySeatNumber){
             if(cleanSeats(seatStates)){ try{ prevSave.call(window,KEY,seatStates); }catch(_){} }
           }
         }catch(_){}
@@ -7949,15 +7949,19 @@ window.addEventListener("popstate", function(){
       window.joinSeat=function(n){
         n=parseInt(n,10);
         if(!n)return;
+        /* seat lock guard */
+        try{ if(isSeatLocked(n)){ toast("Seat locked hai."); return; } }catch(_){}
         var cur=null;
         try{ cur=mySeatNumber; }catch(_){}
         if(!cur || String(cur)===String(n)){
           return prevJoin.apply(this,arguments);
         }
+        /* seat switch */
         var oldSnap=null, oldMuted=false;
         try{
           seatStates=loadJSON(KEY,{});
           if(seatStates[n]){ toast("Seat occupied."); return; }
+          if(isSeatLocked(n)){ toast("Seat locked hai."); return; }
           oldSnap=seatStates[cur]||null;
           oldMuted=!!(oldSnap&&oldSnap.muted);
           if(seatStates[cur])delete seatStates[cur];
@@ -7992,7 +7996,7 @@ window.addEventListener("popstate", function(){
     }
   }catch(_){}
 
-  /* ================= PART 2: kisi bhi open slide/menu ke bahar tap -> khud band ================= */
+  /* ================= PART 2: outside tap close ================= */
   function closest(t,sel){
     try{ return !!(t&&t.closest&&t.closest(sel)); }catch(_){ return false; }
   }
@@ -8061,7 +8065,7 @@ window.addEventListener("popstate", function(){
     }
   },true);
 
-  /* ================= PART 3: do boxes chote + khali (future use) ================= */
+  /* ================= PART 3: do boxes chote + khali ================= */
   try{
     var _st=document.createElement("style");
     _st.textContent=".ev-stack{gap:5px!important}.ev-wrap{gap:3px!important}.ev-view{width:52px!important;height:52px!important;border-radius:9px!important}.ev-card{width:52px!important;height:52px!important}.ev-box{width:52px;height:52px;border-radius:9px;background:#ffffff10;border:1px solid #ffffff26;box-shadow:inset 0 0 0 1px #ffffff12}";
@@ -8078,7 +8082,178 @@ window.addEventListener("popstate", function(){
       }
     }
   }catch(_){}
+
+  /* ================= PART 4: seat theme match room theme ================= */
+  try{
+    var _ts=document.createElement("style");
+    _ts.textContent=
+      '.app[data-theme="midnight"] .avatar{background:radial-gradient(circle at 34% 22%,#ffffff55,#ffffff08 32%,#00000000 54%),radial-gradient(circle at 50% 120%,#a78bfa55,#00000000 58%),linear-gradient(155deg,#7c3aed,#4c1d95 52%,#2e1065 100%);box-shadow:inset 0 2px 5px #ffffff4d,inset 0 -10px 16px #1e0a3daa,0 6px 14px #00000088,0 0 0 1px #c4b5fd8c,0 0 12px #7c3aed33}'+
+      '.app[data-theme="midnight"] .avatar svg{color:#e9d5ff}'+
+      '.app[data-theme="midnight"] .avatar.occupied{box-shadow:inset 0 2px 5px #ffffff40,inset 0 -8px 14px #1e0a3daa,0 6px 14px #00000088,0 0 0 2px #c4b5fd,0 0 16px #a78bfa99}'+
+      '.app[data-theme="midnight"] .seat-num{color:#e9d5ff}'+
+      '.app.is-video[data-theme="midnight"] .seat .avatar{background:radial-gradient(circle at 34% 18%,#ffffff60,#ffffff10 34%,#00000000 56%),radial-gradient(circle at 50% 122%,#a78bfa55,#00000000 58%),linear-gradient(160deg,#7c3aed,#4c1d95 55%,#2e1065)}'+
+      '.app[data-theme="ocean"] .avatar{background:radial-gradient(circle at 34% 22%,#ffffff55,#ffffff08 32%,#00000000 54%),radial-gradient(circle at 50% 120%,#22d3ee55,#00000000 58%),linear-gradient(155deg,#0891b2,#155e75 52%,#083344 100%);box-shadow:inset 0 2px 5px #ffffff4d,inset 0 -10px 16px #083344aa,0 6px 14px #00000088,0 0 0 1px #67e8f98c,0 0 12px #0891b233}'+
+      '.app[data-theme="ocean"] .avatar svg{color:#cffafe}'+
+      '.app[data-theme="ocean"] .avatar.occupied{box-shadow:inset 0 2px 5px #ffffff40,inset 0 -8px 14px #083344aa,0 6px 14px #00000088,0 0 0 2px #67e8f9,0 0 16px #22d3ee99}'+
+      '.app[data-theme="ocean"] .seat-num{color:#cffafe}'+
+      '.app.is-video[data-theme="ocean"] .seat .avatar{background:radial-gradient(circle at 34% 18%,#ffffff60,#ffffff10 34%,#00000000 56%),radial-gradient(circle at 50% 122%,#22d3ee55,#00000000 58%),linear-gradient(160deg,#0891b2,#155e75 55%,#083344)}'+
+      '.app[data-theme="rose"] .avatar{background:radial-gradient(circle at 34% 22%,#ffffff55,#ffffff08 32%,#00000000 54%),radial-gradient(circle at 50% 120%,#f472b655,#00000000 58%),linear-gradient(155deg,#db2777,#9d174d 52%,#500724 100%);box-shadow:inset 0 2px 5px #ffffff4d,inset 0 -10px 16px #500724aa,0 6px 14px #00000088,0 0 0 1px #fbcfe88c,0 0 12px #db277733}'+
+      '.app[data-theme="rose"] .avatar svg{color:#fce7f3}'+
+      '.app[data-theme="rose"] .avatar.occupied{box-shadow:inset 0 2px 5px #ffffff40,inset 0 -8px 14px #500724aa,0 6px 14px #00000088,0 0 0 2px #fbcfe8,0 0 16px #f472b699}'+
+      '.app[data-theme="rose"] .seat-num{color:#fce7f3}'+
+      '.app.is-video[data-theme="rose"] .seat .avatar{background:radial-gradient(circle at 34% 18%,#ffffff60,#ffffff10 34%,#00000000 56%),radial-gradient(circle at 50% 122%,#f472b655,#00000000 58%),linear-gradient(160deg,#db2777,#9d174d 55%,#500724)}';
+    (document.head||document.documentElement).appendChild(_ts);
+  }catch(_){}
+
+  /* ================= PART 5: seat lock (admin/owner) ================= */
+  function isSeatAdmin(){
+    try{
+      if(typeof isRoomOwnerMe==="function" && isRoomOwnerMe())return true;
+      if(typeof ME!=="undefined" && ME && ME.role==="owner")return true;
+      if(typeof amIRoomAdmin==="function" && amIRoomAdmin())return true;
+    }catch(_){}
+    return false;
+  }
+  function lockedSeats(){
+    try{
+      if(!roomData||typeof roomData!=="object")return [];
+      if(!Array.isArray(roomData.lockedSeats))roomData.lockedSeats=[];
+      return roomData.lockedSeats;
+    }catch(_){ return []; }
+  }
+  function isSeatLocked(n){
+    try{ return lockedSeats().map(String).indexOf(String(n))>-1; }catch(_){ return false; }
+  }
+  function lockSeat(n){
+    n=parseInt(n,10); if(!n)return;
+    if(!isSeatAdmin()){ try{toast("Sirf owner/admin seat lock kar sakte hain.");}catch(_){} return; }
+    try{
+      seatStates=loadJSON(KEY,{});
+      if(seatStates && seatStates[n]){ delete seatStates[n]; saveJSON(KEY,seatStates); }
+    }catch(_){}
+    try{
+      if(!Array.isArray(roomData.lockedSeats))roomData.lockedSeats=[];
+      if(roomData.lockedSeats.map(String).indexOf(String(n))<0)roomData.lockedSeats.push(String(n));
+      saveRoom();
+    }catch(_){}
+    try{ renderSeats(); toast("Seat "+n+" locked."); }catch(_){}
+  }
+  function unlockSeat(n){
+    n=parseInt(n,10); if(!n)return;
+    if(!isSeatAdmin()){ try{toast("Sirf owner/admin seat unlock kar sakte hain.");}catch(_){} return; }
+    try{
+      roomData.lockedSeats=(roomData.lockedSeats||[]).filter(function(x){return String(x)!==String(n);});
+      saveRoom();
+    }catch(_){}
+    try{ renderSeats(); toast("Seat "+n+" unlocked."); }catch(_){}
+  }
+
+  /* wrap seatMenu */
+  try{
+    var prevSeatMenu=window.seatMenu;
+    window.seatMenu=function(n){
+      n=parseInt(n,10);
+      try{
+        if(isSeatLocked(n)){
+          var body=panel("Seat "+n);
+          if(isSeatAdmin()) action(body,"Unlock seat",function(){ unlockSeat(n); closePanel(); });
+          note(body,"Seat locked hai.");
+          return;
+        }
+      }catch(_){}
+      if(typeof prevSeatMenu==="function") prevSeatMenu(n);
+      try{
+        if(isSeatAdmin() && !(seatStates && seatStates[n])){
+          var b=document.getElementById("panelBody");
+          if(b) action(b,"Lock seat",function(){ lockSeat(n); closePanel(); });
+        }
+      }catch(_){}
+    };
+  }catch(_){}
+
+  /* wrap renderSeats (lock icon) */
+  try{
+    var prevRenderSeats=window.renderSeats;
+    window.renderSeats=function(){
+      try{
+        if(KEY && typeof seatStates==="object" && seatStates && typeof mySeatNumber!=="undefined" && mySeatNumber){
+          if(cleanSeats(seatStates)){ try{ prevSave.call(window,KEY,seatStates); }catch(_){} }
+        }
+      }catch(_){}
+      var r=(typeof prevRenderSeats==="function")?prevRenderSeats.apply(this,arguments):undefined;
+      try{
+        var area=document.getElementById("seatsArea");
+        if(area){
+          var seats=area.querySelectorAll(".seat");
+          for(var i=0;i<seats.length;i++){
+            var idx=i+1;
+            if(isSeatLocked(idx) && !(seatStates && seatStates[idx])){
+              var av=seats[i].querySelector(".avatar");
+              if(av){ av.classList.add("locked"); av.innerHTML='<svg><use href="#lock"/></svg>'; }
+            }
+          }
+        }
+      }catch(_){}
+      return r;
+    };
+  }catch(_){}
+
+  /* expose helpers */
+  try{ window.lockSeat=lockSeat; window.unlockSeat=unlockSeat; window.isSeatLocked=isSeatLocked; window.isSeatAdmin=isSeatAdmin; }catch(_){}
+
+  /* ================= PART 6: permanent follow ================= */
+  try{
+    var prevToggleFollowRoom=window.toggleFollowRoom;
+    window.toggleFollowRoom=function(){
+      var r=(typeof prevToggleFollowRoom==="function")?prevToggleFollowRoom.apply(this,arguments):undefined;
+      try{
+        var fk="voxa_follow_room_"+roomID;
+        if(typeof isFollowingRoom==="function" && isFollowingRoom()) localStorage.setItem(fk,"1");
+        else localStorage.removeItem(fk);
+      }catch(_){}
+      return r;
+    };
+  }catch(_){}
+
+  try{
+    var prevOnRoomSync=window.onRoomSync;
+    window.onRoomSync=function(key){
+      var r=(typeof prevOnRoomSync==="function")?prevOnRoomSync.apply(this,arguments):undefined;
+      try{
+        if(key===roomKey){
+          try{ roomData=loadJSON(roomKey,roomData); }catch(_){}
+          if(!Array.isArray(roomData.lockedSeats))roomData.lockedSeats=[];
+          try{
+            var fk="voxa_follow_room_"+roomID;
+            if(localStorage.getItem(fk)==="1"){
+              roomData.followers=Array.isArray(roomData.followers)?roomData.followers:[];
+              if(!roomData.followers.map(String).includes(String(MY_ID))) roomData.followers.push(String(MY_ID));
+              saveRoom();
+            }
+          }catch(_){}
+          try{ renderSeats(); }catch(_){}
+        }
+      }catch(_){}
+      return r;
+    };
+  }catch(_){}
+
+  /* init */
+  try{
+    if(!Array.isArray(roomData.lockedSeats)){ roomData.lockedSeats=[]; saveRoom(); }
+  }catch(_){}
+  try{
+    var fk="voxa_follow_room_"+roomID;
+    if(localStorage.getItem(fk)==="1"){
+      roomData.followers=Array.isArray(roomData.followers)?roomData.followers:[];
+      if(!roomData.followers.map(String).includes(String(MY_ID))) roomData.followers.push(String(MY_ID));
+      saveRoom();
+      if(typeof renderFollowBar==="function") renderFollowBar();
+    }
+  }catch(_){}
+  try{ renderSeats(); }catch(_){}
+
 })();
-      </script>    
+  </script>                                                                      </script> 
 </body>
 </html>
