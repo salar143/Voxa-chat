@@ -83,12 +83,11 @@ window.VOXA_RT=(function(){
   }
 
   function presenceCount(){
-    if(!syncCh)return 0;
-    try{
-      var st=syncCh.presenceState(), n=0;
-      Object.keys(st).forEach(function(k){ n+=st[k].length });
-      return n;
-    }catch(_){ return 0 }
+  if(!syncCh)return 0;
+  try{
+    var st=syncCh.presenceState();
+    return Object.keys(st).length;
+  }catch(_){ return 0 }
   }
 
   function init(rid,me,cb){
@@ -171,14 +170,17 @@ window.VOXA_RT=(function(){
 
   /* room me abhi kaun kaun online hai (presence) */
   function members(){
-    if(!syncCh)return [];
-    try{
-      var out=[], st=syncCh.presenceState();
-      Object.keys(st).forEach(function(k){
-        (st[k]||[]).forEach(function(p){ out.push({id:String(p.id||k),name:p.name||"User"}) });
-      });
-      return out;
-    }catch(_){ return [] }
+  if(!syncCh)return [];
+  try{
+    var out=[], st=syncCh.presenceState();
+    Object.keys(st).forEach(function(k){
+      var arr=st[k]||[];
+      if(!arr.length)return;
+      var p=arr[0]||{};
+      out.push({id:String(p.id||k),uid:String(p.uid||""),name:p.name||"User",pic:p.pic||"",levels:p.levels||null,role:p.role||"",vip:p.vip||0});
+    });
+    return out;
+  }catch(_){ return [] }
   }
 
   return {
