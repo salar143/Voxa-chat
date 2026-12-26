@@ -7117,5 +7117,184 @@ window.addEventListener("popstate", function(){
   tick();
 })();
 </script>
+    <style>
+/* v6: profile pic circle clear (bubble shine hataya); seat emoji avatar jitna bada + GIF jaisa animated; panel emojis stable */
+.seat .avatar.occupied::after,.avatar.occupied::after{display:none !important;content:none !important}
+.seat .avatar.occupied,.app.is-video .seat .avatar.occupied{background:#120a0e !important;box-shadow:0 0 0 2px #ffd98a,0 0 14px #ffb84d99,0 5px 12px #00000099 !important}
+.seat .avatar img{width:100% !important;height:100% !important;object-fit:cover !important;border-radius:50% !important;position:relative !important;z-index:2 !important;opacity:1 !important;filter:none !important;display:block !important}
+.seat .vxa5-fx{inset:0 !important;width:100% !important;height:100% !important;display:block !important;font-size:0 !important;overflow:hidden;border-radius:50%;opacity:0;animation:vxa6move 2.6s ease-in-out forwards !important}
+.seat .vxa5-fx img.vxa5-gif{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;object-fit:contain !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important;filter:none !important;display:block !important;animation:none !important}
+.seat .vxa5-fx span.vxa5-uni{position:absolute !important;inset:0 !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:calc(clamp(42px,12.8vw,59px) * .86) !important;line-height:1 !important}
+@keyframes vxa6move{
+  0%{opacity:0;transform:scale(.2) translateY(4px) rotate(-25deg)}
+  10%{opacity:1;transform:scale(1.08) translateY(-2px) rotate(10deg)}
+  22%{transform:scale(.96) translateY(1px) rotate(-10deg)}
+  34%{transform:scale(1.05) translateY(-3px) rotate(8deg)}
+  46%{transform:scale(1) translateY(2px) rotate(-7deg)}
+  58%{transform:scale(1.04) translateY(-2px) rotate(6deg)}
+  70%{transform:scale(1) translateY(1px) rotate(-3deg);opacity:1}
+  84%{transform:scale(1.01) translateY(-1px) rotate(2deg);opacity:1}
+  100%{opacity:0;transform:scale(.92) translateY(0) rotate(0)}
+}
+</style>
+<script>
+/* v6 fix */
+(function(){
+  if(window.__vxaEmojiBarV6)return;
+  window.__vxaEmojiBarV6=1;
+
+  var IMG="https://fonts.gstatic.com/s/e/notoemoji/latest/";
+  var CODE_LIST=["1f3b2","1f44a",
+    "270c_fe0f","1f91c","1f91b","1faf4","1faf2","1f44c","1f448","1f449","1f64f","1f44d","1f44e","1f44b","1f44f","1faf0",
+    "1f970","1f618","1f614","1f97a","1f601","1f621","1f612","1f62d","1f979","1f602","1f923","1f60d","1f60b","1f61c","1f633","1f60f","1f971","1fae3","1f92d","1f62a","1f60e","1f973","1f922","1f637","1f975","1f631",
+    "1f49e","1f497","2764_fe0f_200d_1fa79","1f494","2764_fe0f_200d_1f525","1f48b","1f49d","1f498","1f496","1f5a4","1f90d","1f440","1f339"];
+  function charOf(code){
+    return code.split("_").map(function(h){try{return String.fromCodePoint(parseInt(h,16))}catch(_){return ""}}).join("");
+  }
+  var CH2CODE={};
+  CODE_LIST.forEach(function(c){ var ch=charOf(c); if(ch)CH2CODE[ch]=c; });
+
+  function isSeated(){
+    try{ if(typeof mySeatNumber!=="undefined" && mySeatNumber)return true; }catch(_){}
+    try{
+      if(typeof seatStates==="object" && seatStates){
+        var ids=[];
+        try{ if(typeof MY_ID!=="undefined" && MY_ID)ids.push(String(MY_ID)); }catch(_){}
+        try{ if(typeof MY_PUBLIC_ID!=="undefined" && MY_PUBLIC_ID)ids.push(String(MY_PUBLIC_ID)); }catch(_){}
+        for(var k in seatStates){
+          if(!/^\d+$/.test(k))continue;
+          var st=seatStates[k]||{};
+          var vals=[st.id,st.uid,st.publicId].filter(Boolean).map(String);
+          for(var i=0;i<ids.length;i++){ if(vals.indexOf(ids[i])>-1)return true; }
+        }
+      }
+    }catch(_){}
+    return false;
+  }
+  function seatByNo(n){
+    n=parseInt(n,10);
+    if(!n||n<1)return null;
+    try{ var a=document.getElementById("seatsArea"); return a?(a.querySelectorAll(".seat")[n-1]||null):null; }catch(_){ return null; }
+  }
+  function mySeatEl(){
+    try{ if(typeof mySeatNumber!=="undefined"&&mySeatNumber)return seatByNo(mySeatNumber); }catch(_){}
+    return seatForIds();
+  }
+  function seatForIds(id1,id2,name){
+    try{
+      var st=(typeof seatStates!=="undefined"&&seatStates)?seatStates:{};
+      var ids=[id1,id2].filter(Boolean).map(String).filter(function(v){return v!=="undefined"&&v!=="null"&&v!=="guest"&&v!=="user"});
+      var keys=Object.keys(st);
+      for(var i=0;i<keys.length;i++){
+        var k=keys[i]; if(!/^\d+$/.test(k))continue;
+        var s=st[k]||{};
+        var vals=[s.id,s.uid,s.publicId].filter(Boolean).map(String);
+        for(var j=0;j<ids.length;j++){ if(vals.indexOf(ids[j])>-1)return seatByNo(k); }
+      }
+      if(name){
+        var hit=null,cnt=0;
+        for(var i2=0;i2<keys.length;i2++){
+          var k2=keys[i2]; if(!/^\d+$/.test(k2))continue;
+          var s2=st[k2]||{};
+          if(String(s2.name||"")===String(name)){ hit=k2; cnt++; }
+        }
+        if(cnt===1)return seatByNo(hit);
+      }
+    }catch(_){}
+    return null;
+  }
+
+  /* ---------- panel: stable (bina move) emojis; animated webp ki jagah static unicode ---------- */
+  function toStatic(img){
+    if(!img||img.getAttribute("data-vxa6")==="1")return;
+    var src=img.src||"";
+    var code="";
+    var m=src.match(/notoemoji\/latest\/([^\/]+)\//);
+    if(m)code=m[1];
+    var ch=code?charOf(code):"";
+    if(!ch)return;
+    img.setAttribute("data-vxa6","1");
+    var sp=document.createElement("span");
+    sp.className=img.className;
+    sp.textContent=ch;
+    sp.setAttribute("role","button");
+    if(typeof img.onclick==="function")sp.onclick=img.onclick;
+    try{ if(img.parentNode)img.parentNode.replaceChild(sp,img); }catch(_){}
+  }
+  function fixBar(){
+    var bar=document.getElementById("vxa5Bar");
+    if(!bar)return;
+    var imgs=bar.querySelectorAll("img");
+    for(var i=0;i<imgs.length;i++)toStatic(imgs[i]);
+  }
+  try{
+    var barEl=document.getElementById("vxa5Bar");
+    if(barEl&&window.MutationObserver){
+      new MutationObserver(fixBar).observe(barEl,{childList:true,subtree:true});
+    }
+    fixBar();
+  }catch(_){}
+  setInterval(fixBar,400);
+
+  /* ---------- seat par emoji: avatar ke barabar, animated webp (GIF jaisa) + move ---------- */
+  function showFx(seat,ch){
+    if(!seat||!ch)return false;
+    var av=seat.querySelector(".avatar")||seat;
+    var old=av.querySelectorAll(".vxa5-fx,.voxa-seat-fx,.vxa6-fx");
+    for(var i=0;i<old.length;i++){ try{old[i].remove()}catch(_){} }
+    var wrap=document.createElement("span");
+    wrap.className="vxa5-fx";
+    var code=CH2CODE[ch];
+    if(code){
+      var im=document.createElement("img");
+      im.className="vxa5-gif";
+      im.alt="";
+      im.decoding="async";
+      im.draggable=false;
+      im.src=IMG+code+"/512.webp";
+      im.onerror=function(){
+        var sp=document.createElement("span");
+        sp.className="vxa5-uni";
+        sp.textContent=ch;
+        if(im.parentNode)im.parentNode.replaceChild(sp,im);
+      };
+      wrap.appendChild(im);
+    }else{
+      var sp=document.createElement("span");
+      sp.className="vxa5-uni";
+      sp.textContent=ch;
+      wrap.appendChild(sp);
+    }
+    av.appendChild(wrap);
+    setTimeout(function(){ try{ if(wrap.parentNode)wrap.parentNode.removeChild(wrap); }catch(_){} },2800);
+    return true;
+  }
+
+  window.seatFxByUser=function(uid,em,src){
+    var seat=seatForIds(uid,null);
+    if(!seat){
+      var mine=[];
+      try{ if(typeof MY_ID!=="undefined"&&MY_ID)mine.push(String(MY_ID)); }catch(_){}
+      try{ if(typeof MY_PUBLIC_ID!=="undefined"&&MY_PUBLIC_ID)mine.push(String(MY_PUBLIC_ID)); }catch(_){}
+      if(uid&&mine.indexOf(String(uid))>-1)seat=mySeatEl();
+    }
+    return showFx(seat,em||"");
+  };
+  window.sendSeatFx=function(em,src,ch){
+    var chs=ch||em||"";
+    if(!chs)return;
+    showFx(mySeatEl(),chs);
+    try{
+      var uid=(typeof MY_PUBLIC_ID!=="undefined"&&MY_PUBLIC_ID)||MY_ID;
+      if(window.VOXA_RT)VOXA_RT.sendReaction({id:MY_ID,uid:uid,em:chs,src:"",ch:chs,name:(typeof ME!=="undefined"&&ME&&ME.name)||"User"});
+    }catch(_){}
+  };
+  window.applyRoomEmoji=function(src,ch){
+    if(!ch)return;
+    if(!isSeated()){ try{ if(typeof toast==="function")toast("Pehle kisi seat par jao."); }catch(_){} return; }
+    window.sendSeatFx(ch,"",ch);
+  };
+})();
+</script>
 </body>
 </html>
