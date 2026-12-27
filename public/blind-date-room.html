@@ -5886,8 +5886,7 @@ function vxaCloseInbox(){
   if(!ov)return;
   ov.classList.remove("open"); ov.setAttribute("aria-hidden","true");
     _vxaInboxOpen=false; window.__vxaInboxOpen=false;
-  window.__vxaJustClosedInbox=Date.now();
-  setTimeout(function(){
+    window.__vxaJustClosedInbox=Date.now();
   setTimeout(function(){ if(!_vxaInboxOpen){ var fr=document.getElementById("vxaInboxFrame"); if(fr){ try{fr.src="about:blank"}catch(_){} } } },320);
   vxaRefreshUnread();
 }
