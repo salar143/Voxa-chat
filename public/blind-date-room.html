@@ -2371,7 +2371,10 @@ function createPeer(peerId,isInitiator){
   pc.ontrack=e=>{
     const stream=e.streams[0];
     if(!peers[peerId].audio){
-      peers[peerId].audio=new Audio();
+            peers[peerId].audio=new Audio();
+      peers[peerId].audio.muted=!!muted;
+      peers[peerId].audio.srcObject=stream;
+      peers[peerId].audio.autoplay=true;
       peers[peerId].audio.srcObject=stream;
       peers[peerId].audio.autoplay=true;
       peers[peerId].audio.play().catch(()=>{});
@@ -4744,7 +4747,20 @@ function openAudioPanel(){
   action(body,"📱 Phone ke music se add karo",function(){E("songInput").click()});
   action(body,"✖ Close",closePanel);
 }
-E("audioBtn").onclick=openAudioPanel;
+function applyRoomAudioMute(){
+  const m=!!muted;
+  try{ if(typeof musicAudio!=="undefined"&&musicAudio) musicAudio.muted=m; }catch(_){}
+  try{ if(typeof remoteAudio!=="undefined"&&remoteAudio) remoteAudio.muted=m; }catch(_){}
+  try{ for(const k in peers){ const p=peers[k]; if(p&&p.audio) p.audio.muted=m; } }catch(_){}
+}
+function toggleRoomAudio(){
+  muted=!muted;
+  const btn=E("audioBtn");
+  if(btn){ btn.classList.toggle("muted",muted); btn.setAttribute("aria-label",muted?"Unmute room audio":"Mute room audio"); }
+  applyRoomAudioMute();
+  toast(muted?"Room audio muted":"Room audio unmuted");
+}
+E("audioBtn").onclick=toggleRoomAudio;
 E("micBtn").onclick=()=>{if(!mySeatNumber){toast("Pehle seat join karo.");return}toggleMic()};
 /* ===== MUSIC PLAYER — phone files + link, room me sync ===== */
 let musicAudio=null,mpRepeat=false,mpShuffle=false;
@@ -4781,7 +4797,7 @@ function musicApplyRemote(d){
   if(mode==="video")return;
   _remoteMusicFrom=d.from||null;
   try{
-    if(!remoteAudio){remoteAudio=new Audio();remoteAudio.volume=0.85}
+    if(!remoteAudio){remoteAudio=new Audio();remoteAudio.volume=0.85;remoteAudio.muted=!!muted}
     const same=(remoteAudio.getAttribute("src")||"")===d.url;
     if(!same){
       remoteAudio.src=d.url;
@@ -4930,7 +4946,7 @@ function playTrack(i){
   miniHidden=false;
   currentTrackIdx=i;
   stopRemoteMusic();
-  if(!musicAudio)musicAudio=new Audio();
+  if(!musicAudio){musicAudio=new Audio();musicAudio.muted=!!muted}
   musicAudio.src=myPlaylist[i].url;
   const volEl=document.getElementById("mpVol");
   musicAudio.volume=Number(volEl?volEl.value:0.8);
