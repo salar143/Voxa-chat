@@ -5835,12 +5835,35 @@ history.pushState({voxaRoom:true}, "", location.href);
 
 /* ===== Inbox overlay (room ke upar slide, room exit nahi) + unread badge ===== */
 var _vxaInboxOpen=false, _vxaUnreadCh=null, _vxaUnreadTimer=null;
-    function vxaPatchInboxFrame(){
+        function vxaPatchInboxFrame(){
   try{
     var fr=document.getElementById("vxaInboxFrame");
     if(!fr)return;
     var w=fr.contentWindow;
-    if(!w||w.__vxaBackPatched)return;
+    if(!w)return;
+    /* chats-only slide: inbox ke andar sirf chat users list dikhao */
+    try{
+      var d=w.document;
+      if(d&&d.body&&!d.getElementById("vxaEmbedStyle")){
+        var st=d.createElement("style");
+        st.id="vxaEmbedStyle";
+        st.textContent=".header,.section-title,#onlineBubbles,#recommendBubbles,#contactsTab,#searchBox,#addBtn,#searchResult,#notFound,#contactsView,.nav,.chatlist-head .filter{display:none!important}#chatsView{display:block!important;padding:14px 14px 0}#chatList{padding-bottom:24px}";
+        (d.head||d.documentElement).appendChild(st);
+      }
+    }catch(_){}
+    /* back/arrow se slide band, room me hi raho */
+    try{
+      if(!w.__vxaCloseChatPatched&&typeof w.closeChat==="function"){
+        w.__vxaCloseChatPatched=true;
+        var _origCloseChat=w.closeChat;
+        w.closeChat=function(){
+          try{ _origCloseChat(); }catch(_){}
+          try{ if(typeof window.vxaCloseInbox==="function") window.vxaCloseInbox(); }catch(_){}
+          try{ history.pushState({voxaRoom:true},"",location.href); }catch(_){}
+        };
+      }
+    }catch(_){}
+    if(w.__vxaBackPatched)return;
     w.__vxaBackPatched=true;
     try{
       w.history.back=function(){
@@ -5849,7 +5872,7 @@ var _vxaInboxOpen=false, _vxaUnreadCh=null, _vxaUnreadTimer=null;
       };
     }catch(_){}
   }catch(_){}
-    }
+        }
 function vxaOpenInbox(){
   var ov=document.getElementById("vxaInboxOverlay"), fr=document.getElementById("vxaInboxFrame");
   if(!ov||!fr)return;
