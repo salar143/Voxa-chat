@@ -3596,6 +3596,7 @@ function renderTaggedText(text){
     return '<span class="tag-mention'+(tagged?' me':'')+'" data-mn="'+name+'">@'+name+'</span>';
   });
 }
+function cacheChatUser(u){
   try{
     if(!u)return;
     window.__voxaUserCache=window.__voxaUserCache||{};
