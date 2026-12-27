@@ -3590,7 +3590,12 @@ function shortName(nm){
     : nm;
 }
   
-function cacheChatUser(u){
+function renderTaggedText(text){
+  return String(text==null?"":text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/@([\w\u0900-\u097F]+)/g,function(m,name){
+    var tagged=(name.toLowerCase()===String((ME&&ME.name)||"").toLowerCase());
+    return '<span class="tag-mention'+(tagged?' me':'')+'" data-mn="'+name+'">@'+name+'</span>';
+  });
+}
   try{
     if(!u)return;
     window.__voxaUserCache=window.__voxaUserCache||{};
