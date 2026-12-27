@@ -1655,8 +1655,15 @@ init=async()=>{
     if(exiting)return;
     if(closeOne()){
       history.pushState({[K]:'guard'},'');
-    }else{
+        }else{
       exiting=true;
+      try{
+        if(window.parent&&window.parent!==window&&typeof window.parent.vxaCloseInbox==='function'){
+          window.parent.vxaCloseInbox();
+          try{ window.parent.history.pushState({voxaRoom:true},"",window.parent.location.href); }catch(_){}
+          return;
+        }
+      }catch(_){}
       history.back();
     }
   });
