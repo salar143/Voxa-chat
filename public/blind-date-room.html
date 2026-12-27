@@ -302,6 +302,7 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .c-tags .tag.lvl{font-size:7px;padding:0 3px;min-width:16px;text-align:center}
 .tag-mention{color:#d1bddb}
 .tag-mention.me{color:#fbbf24;font-weight:700}
+.c-id{font-size:10px;color:#cbb6d9;cursor:pointer;margin:1px 0}
 .msg.join{margin-bottom:6px}
 .join-box{border:1px solid #ffffff33;background:transparent;border-radius:10px;padding:6px 8px;display:flex;gap:6px;align-items:flex-start;cursor:pointer}
 .join-box .c-pic{width:26px;height:26px;border-radius:50%;background:#ffffff18;border:1px solid #ffffff44;display:grid;place-items:center;font-size:11px;font-weight:700;color:#f4d28b;flex-shrink:0;overflow:hidden}
@@ -2297,8 +2298,9 @@ function renderChatFromStore(){
     const t=document.createElement("template");
     t.innerHTML=arr[i];
     const node=t.content.firstElementChild;
-    if(node)box.append(node);
+        if(node)box.append(node);
   }
+  try{ highlightMyMentions(); }catch(_){}
   chatShown=arr.slice();
   box.scrollTop=box.scrollHeight;
 }
@@ -3585,11 +3587,45 @@ function shortName(nm){
     : nm;
 }
   
-function renderTaggedText(text){
-  return text.replace(/@([\w\u0900-\u097F]+)/g,(m,name)=>{
-    const tagged=(name.toLowerCase()===(ME.name||"").toLowerCase());
-    return '<span class="tag-mention'+(tagged?' me':'')+'">@'+name+'</span>';
-  });
+function cacheChatUser(u){
+  try{
+    if(!u)return;
+    window.__voxaUserCache=window.__voxaUserCache||{};
+    var cid=String(showId(u));
+    if(cid && cid!=="—") window.__voxaUserCache[cid]=u;
+  }catch(_){}
+}
+function chatMsgUser(msg){
+  try{
+    var cid=msg.getAttribute("data-uid")||"";
+    var name=msg.getAttribute("data-uname")||"User";
+    var pic=msg.getAttribute("data-pic")||"";
+    var u=null;
+    if(window.__voxaUserCache && window.__voxaUserCache[cid]) u=window.__voxaUserCache[cid];
+    if(!u){
+      try{
+        for(var k in (seatStates||{})){
+          var st=seatStates[k];
+          if(st && String(showId(st))===String(cid)){ u=st; break; }
+        }
+      }catch(_){}
+    }
+    if(!u) u={name:name, uid:cid, id:cid, pic:pic};
+    else { u=Object.assign({},u); if(!u.uid)u.uid=cid; if(!u.id)u.id=cid; if(!u.name)u.name=name; if(!u.pic&&pic)u.pic=pic; }
+    return u;
+  }catch(_){ return {name:name,uid:cid,id:cid,pic:pic}; }
+}
+function highlightMyMentions(){
+  try{
+    var box=E("chatBox");
+    if(!box)return;
+    var myName=String((ME&&ME.name)||"").toLowerCase();
+    box.querySelectorAll(".tag-mention").forEach(function(el){
+      var mn=String(el.getAttribute("data-mn")||el.textContent.replace(/^@/,"")).toLowerCase();
+      if(myName && mn===myName) el.classList.add("me");
+      else el.classList.remove("me");
+    });
+  }catch(_){}
 }
 function isMine(user){
   try{
@@ -3613,11 +3649,17 @@ function addChatMessage(user,text){
   const box=E("chatBox");
   const r=document.createElement("div");
   r.className="msg chat-msg";
+  r.setAttribute("data-uid", String(showId(user)));
+  r.setAttribute("data-uname", user.name||"User");
+  r.setAttribute("data-pic", String(user.pic||user.photo||user.avatar||""));
   r.innerHTML=picHtml(user)
     +'<div class="c-body"><div><span class="c-name">'+(user.name||"User")+'</span>'+roleTag(user)+'</div>'
+    +'<div class="c-id">ID: '+showId(user)+'</div>'
     +tagsLine(user)
     +'<div><span class="c-txt">'+renderTaggedText(text)+'</span></div></div>';
   box.append(r);
+  try{ cacheChatUser(user); }catch(_){}
+  try{ highlightMyMentions(); }catch(_){}
   addChatToStore(r.outerHTML);
   box.scrollTop=box.scrollHeight;
 }
@@ -3631,17 +3673,20 @@ function userJoinMessage(user){
     box.querySelectorAll(".msg.join").forEach(el=>{if(el.textContent.indexOf("ID: "+sid)>-1)el.remove()});
   }catch(_){}
   const lvl=(user.levels&&user.levels.profile)||user.level||0;
-  const r=document.createElement("div");
+    const r=document.createElement("div");
   r.className="msg join";
+  r.setAttribute("data-uid", String(showId(user)));
+  r.setAttribute("data-uname", user.name||"User");
+  r.setAttribute("data-pic", String(user.pic||user.photo||user.avatar||""));
   const boxStyle=(lvl>=6&&lvl<=15)
     ?'border:1px solid #f4d28b;background:#ffffff0d'
     :'border:1px solid #ffffff33;background:transparent';
-  r.innerHTML='<div class="join-box" style="'+boxStyle+'">'
+  r.innerHTML='<div class="join-box" style="'+boxStyle+'" data-uid="'+String(showId(user))+'">'
     +picHtml(user)
     +'<div class="c-body"><div><span class="c-name">'+(user.name||"User")+'</span> room me aaya! '+roleTag(user)+'</div>'
-    +'<div style="font-size:10px;color:#cbb6d9">ID: '+showId(user)+'</div>'
+    +'<div class="c-id">ID: '+showId(user)+'</div>'
     +tagsLine(user)+'</div></div>';
-  r.querySelector(".join-box").onclick=()=>userProfilePanel(user,null);
+  try{ cacheChatUser(user); }catch(_){}
   box.append(r);
   addChatToStore(r.outerHTML);
   box.scrollTop=box.scrollHeight;
@@ -5981,8 +6026,17 @@ try{
   var box=document.getElementById("chatBox");
   if(box){
     box.addEventListener("click",function(e){
-      var t=e.target;
-      if(t&&t.closest&&t.closest(".c-name,.c-pic,.join-box,button,a"))return;
+            var t=e.target;
+      var profileHit = t&&t.closest&&t.closest(".c-name,.c-pic,.join-box,.c-id");
+      if(profileHit){
+        try{
+          var msg=profileHit.closest(".msg");
+          var u = msg ? chatMsgUser(msg) : null;
+          if(u && typeof userProfilePanel==="function") userProfilePanel(u,null);
+        }catch(_){}
+        return;
+      }
+      if(t&&t.closest&&t.closest("button,a"))return;
       try{
         if(typeof setComposer==="function")setComposer(true);
         var inp=document.getElementById("msgInput");
@@ -7172,6 +7226,9 @@ try{
     }
     var r=document.createElement("div");
     r.className="msg chat-msg";
+    r.setAttribute("data-uid", String(showId(ME)));
+    r.setAttribute("data-uname", ME.name||"User");
+    r.setAttribute("data-pic", String(ME.pic||ME.photo||ME.avatar||""));
     try{
       r.innerHTML=picHtml(ME)+'<div class="c-body"><div><span class="c-name">'+(ME.name||"User")+'</span>'+roleTag(ME)+'</div>'+tagsLine(ME)+'<div><span class="c-txt">'+inner+'</span></div></div>';
     }catch(_){
