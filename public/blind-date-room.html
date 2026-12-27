@@ -5925,8 +5925,13 @@ function vxaInitUnread(){
 }
 
 window.addEventListener("popstate", function(){
-  if(_vxaInboxOpen){
+    if(_vxaInboxOpen){
     vxaCloseInbox();
+    try{ history.pushState({voxaRoom:true}, "", location.href); }catch(_){}
+    return;
+  }
+  if(window.__vxaJustClosedInbox && Date.now()-window.__vxaJustClosedInbox<600){
+    window.__vxaJustClosedInbox=0;
     try{ history.pushState({voxaRoom:true}, "", location.href); }catch(_){}
     return;
   }
