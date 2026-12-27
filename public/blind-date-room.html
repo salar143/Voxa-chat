@@ -5774,10 +5774,25 @@ history.pushState({voxaRoom:true}, "", location.href);
 
 /* ===== Inbox overlay (room ke upar slide, room exit nahi) + unread badge ===== */
 var _vxaInboxOpen=false, _vxaUnreadCh=null, _vxaUnreadTimer=null;
+    function vxaPatchInboxFrame(){
+  try{
+    var fr=document.getElementById("vxaInboxFrame");
+    if(!fr)return;
+    var w=fr.contentWindow;
+    if(!w||w.__vxaBackPatched)return;
+    w.__vxaBackPatched=true;
+    try{
+      w.history.back=function(){
+        try{ window.vxaCloseInbox(); }catch(_){}
+        try{ history.pushState({voxaRoom:true},"",location.href); }catch(_){}
+      };
+    }catch(_){}
+  }catch(_){}
+    }
 function vxaOpenInbox(){
   var ov=document.getElementById("vxaInboxOverlay"), fr=document.getElementById("vxaInboxFrame");
   if(!ov||!fr)return;
-  try{ fr.src="inbox.html"; }catch(_){}
+  try{ fr.onload=function(){ vxaPatchInboxFrame(); }; fr.src="inbox.html"; }catch(_){}
   ov.classList.add("open"); ov.setAttribute("aria-hidden","false");
   _vxaInboxOpen=true; window.__vxaInboxOpen=true;
   try{ history.pushState({vxaInbox:true},"",location.href); }catch(_){}
@@ -5824,7 +5839,11 @@ function vxaInitUnread(){
 }
 
 window.addEventListener("popstate", function(){
-  if(_vxaInboxOpen){ vxaCloseInbox(); return; }
+  if(_vxaInboxOpen){
+    vxaCloseInbox();
+    try{ history.pushState({voxaRoom:true}, "", location.href); }catch(_){}
+    return;
+  }
   const reactionPanel=document.getElementById("reactionPanel");
   const emojiPicker=document.getElementById("emojiPicker");
 
@@ -5840,13 +5859,8 @@ window.addEventListener("popstate", function(){
     return;
   }
 
-  const sure=confirm("Room chhod kar bahar jana hai?");
-  
-  if(sure){
-    history.back();
-  }else{
-    history.pushState({voxaRoom:true}, "", location.href);
-  }
+  try{ if(typeof toast==="function") toast("Room chhod ne ke liye 'Exit room' dabao."); }catch(_){}
+  try{ history.pushState({voxaRoom:true}, "", location.href); }catch(_){}
 });
 try{
   if(typeof VOXA_READY!=="undefined"&&VOXA_READY&&VOXA_READY.then){
