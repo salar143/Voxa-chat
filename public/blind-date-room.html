@@ -4440,7 +4440,7 @@ E("roomTitle").onclick=function(){
     location.href="room-profile.html?id="+encodeURIComponent(String(roomID));
   }catch(_){ toast("Room profile open nahi hui."); }
 };
-E("inboxBtn").onclick=()=>location.href="inbox.html";
+E("inboxBtn").onclick=function(){try{vxaOpenInbox()}catch(_){}};
 function setComposer(on){
   E("composer").hidden=!on;
   var app=document.querySelector(".app");
@@ -5772,7 +5772,59 @@ function clearRoomEmoji(){
   <script>
 history.pushState({voxaRoom:true}, "", location.href);
 
+/* ===== Inbox overlay (room ke upar slide, room exit nahi) + unread badge ===== */
+var _vxaInboxOpen=false, _vxaUnreadCh=null, _vxaUnreadTimer=null;
+function vxaOpenInbox(){
+  var ov=document.getElementById("vxaInboxOverlay"), fr=document.getElementById("vxaInboxFrame");
+  if(!ov||!fr)return;
+  try{ fr.src="inbox.html"; }catch(_){}
+  ov.classList.add("open"); ov.setAttribute("aria-hidden","false");
+  _vxaInboxOpen=true; window.__vxaInboxOpen=true;
+  try{ history.pushState({vxaInbox:true},"",location.href); }catch(_){}
+}
+function vxaCloseInbox(){
+  var ov=document.getElementById("vxaInboxOverlay");
+  if(!ov)return;
+  ov.classList.remove("open"); ov.setAttribute("aria-hidden","true");
+  _vxaInboxOpen=false; window.__vxaInboxOpen=false;
+  setTimeout(function(){ if(!_vxaInboxOpen){ var fr=document.getElementById("vxaInboxFrame"); if(fr){ try{fr.src="about:blank"}catch(_){} } } },320);
+  vxaRefreshUnread();
+}
+window.vxaOpenInbox=vxaOpenInbox; window.vxaCloseInbox=vxaCloseInbox;
+function _vxaMyUid(){ try{ if(typeof ME!=="undefined"&&ME&&ME.id)return String(ME.id); }catch(_){} return ""; }
+function vxaSetUnread(n){
+  var b=document.getElementById("vxaInboxBadge");
+  if(!b)return;
+  n=Number(n)||0;
+  if(n>0){ b.textContent=n>99?"99+":String(n); b.hidden=false; }
+  else{ b.textContent="0"; b.hidden=true; }
+}
+function vxaRefreshUnread(){
+  try{
+    var sb=window.supabaseClient, uid=_vxaMyUid();
+    if(!sb||!uid)return;
+    sb.from("messages").select("id").eq("receiver_id",uid).eq("read",false).then(function(r){
+      if(r&&r.error)return;
+      vxaSetUnread(r&&r.data?r.data.length:0);
+    }).catch(function(){});
+  }catch(_){}
+}
+function vxaInitUnread(){
+  try{
+    var sb=window.supabaseClient, uid=_vxaMyUid();
+    if(!sb||!uid)return;
+    vxaRefreshUnread();
+    if(_vxaUnreadCh){ try{sb.removeChannel(_vxaUnreadCh)}catch(_){} _vxaUnreadCh=null; }
+    _vxaUnreadCh=sb.channel("vxa_room_unread_"+uid)
+      .on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"receiver_id=eq."+uid},function(){ vxaRefreshUnread(); })
+      .subscribe();
+    if(_vxaUnreadTimer)clearInterval(_vxaUnreadTimer);
+    _vxaUnreadTimer=setInterval(vxaRefreshUnread,20000);
+  }catch(_){}
+}
+
 window.addEventListener("popstate", function(){
+  if(_vxaInboxOpen){ vxaCloseInbox(); return; }
   const reactionPanel=document.getElementById("reactionPanel");
   const emojiPicker=document.getElementById("emojiPicker");
 
@@ -5796,6 +5848,11 @@ window.addEventListener("popstate", function(){
     history.pushState({voxaRoom:true}, "", location.href);
   }
 });
+try{
+  if(typeof VOXA_READY!=="undefined"&&VOXA_READY&&VOXA_READY.then){
+    VOXA_READY.then(function(ok){ if(ok!==false)vxaInitUnread(); });
+  }else{ setTimeout(vxaInitUnread,1500); }
+}catch(_){}
   </script>
 <script>
 /* seats ko typing/keyboard par hilne se roko */
