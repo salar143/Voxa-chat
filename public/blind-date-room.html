@@ -1465,34 +1465,46 @@ function followerIds(){
   return Array.isArray(roomData.followers)?roomData.followers.map(String):[];
 }
 function isFollowingRoom(){ return followerIds().includes(String(MY_ID)); }
+function amIRoomOwner(){
+  try{
+    if(typeof isRoomOwnerMe==="function"&&isRoomOwnerMe())return true;
+    if(typeof roomOwner!=="undefined"&&roomOwner){
+      var oid=[roomOwner.uid,roomOwner.id,roomOwner.uuid].filter(Boolean).map(String);
+      if(oid.indexOf(String(MY_ID))>-1||oid.indexOf(String(ME.uid||""))>-1||oid.indexOf(String(ME.id||""))>-1)return true;
+    }
+    if(typeof roomData!=="undefined"&&roomData&&roomData.owner_uid&&String(roomData.owner_uid)===String(ME.uid||ME.id||""))return true;
+  }catch(_){}
+  return false;
+}
 function renderFollowBar(){
+  const hide=amIRoomOwner()||isFollowingRoom();
   const b=E("followRoomBtn");
   if(b){
-    b.textContent=isFollowingRoom()?"✓ Following":"♥ Follow";
-    b.classList.toggle("on",isFollowingRoom());
+    b.hidden=hide;
+    b.style.display=hide?"none":"";
+    if(!hide){ b.textContent="♥ Follow"; b.classList.remove("on"); }
   }
   const c=E("followersCount");
   if(c)c.textContent=followerIds().length;
 }
 function toggleFollowRoom(){
-  const ids=followerIds();
-  if(ids.includes(String(MY_ID)))roomData.followers=ids.filter(x=>x!==String(MY_ID));
-  else roomData.followers=[...ids,String(MY_ID)];
+  if(amIRoomOwner()||isFollowingRoom()){ renderFollowBar(); return; }
+  roomData.followers=[...followerIds(),String(MY_ID)];
   saveRoom();
+  try{ localStorage.setItem("voxa_follow_room_"+roomID,"1"); }catch(_){}
   /* Party page ke "Following" tab ke liye list sync karo */
   try{
     const k="voxa_following_rooms";
     let list=JSON.parse(localStorage.getItem(k)||"[]");
     if(!Array.isArray(list))list=[];
     const rid=String(roomID);
-    if(isFollowingRoom()){ if(!list.map(String).includes(rid))list.unshift(rid); }
-    else { list=list.filter(x=>String(x)!==rid); }
+    if(!list.map(String).includes(rid))list.unshift(rid);
     localStorage.setItem(k,JSON.stringify(list.slice(0,100)));
   }catch(_){}
   renderFollowBar();
   const sheet=document.getElementById("roomSheet");
   if(sheet){renderSheetFoot();renderSheetBody(sheet.dataset.tab||"followers")}
-  toast(isFollowingRoom()?"Room followed ♥":"Room unfollowed");
+  toast("Room followed ♥");
 }
 function ageFromDob(dob){
   if(!dob)return "";
