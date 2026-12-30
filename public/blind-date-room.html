@@ -5658,7 +5658,7 @@ VOXA_READY.then(ok=>{
     if(kept.length!==arr.length){saveChat(kept)}
   }catch(_){}
   chatShown=loadChat();
-  try{VOXA_RT.init(roomID,{id:MY_ID,uid:MY_PUBLIC_ID||MY_ID,name:ME.name||"User",pic:bestPhoto(ME)||ME.pic||"",levels:ME.levels||null,role:ME.role||"",vip:ME.vip||0},onRoomSync)}catch(_){}
+try{VOXA_RT.init(roomID,{id:MY_ID,uid:MY_PUBLIC_ID||MY_ID,name:ME.name||"User",pic:bestPhoto(ME)||ME.pic||"",levels:ME.levels||null,role:ME.role||"",vip:ME.vip||0},onRoomSync)}catch(_){}
   try{VOXA_RT.onReact(function(p){
     if(!p)return;
     if(p.clear){document.querySelectorAll(".voxa-seat-fx").forEach(function(el){el.remove()});if(_floatLayer)_floatLayer.replaceChildren();return}
