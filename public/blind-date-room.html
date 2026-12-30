@@ -357,6 +357,17 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .rs-foot{position:absolute;left:0;right:0;bottom:0;padding:10px 14px max(14px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #ececf0}
 .rs-follow{width:100%;border:0;border-radius:26px;padding:15px;font-size:16px;font-weight:800;background:#6d3bf5;color:#fff;cursor:pointer}
 .rs-follow.on{background:#f0ebff;color:#6d3bf5}
+/* ==== full-screen follow prompt (new users) ==== */
+#vxaFollowGate{position:fixed;inset:0;z-index:99995;background:radial-gradient(circle at 50% 15%,#3a1a6b 0%,#150b2e 55%,#0b0718 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(28px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));font-family:inherit;animation:vxaGateIn .22s ease}
+@keyframes vxaGateIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+#vxaFollowGate .fg-heart{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:48px;color:#fff;background:linear-gradient(135deg,#ff4f9a,#6d3bf5);box-shadow:0 14px 40px #ff4f9a55;margin-bottom:22px}
+#vxaFollowGate .fg-room{font-size:14px;font-weight:700;letter-spacing:.4px;color:#c9b8ff;background:#ffffff14;border:1px solid #ffffff24;border-radius:999px;padding:7px 16px;margin-bottom:16px;max-width:88%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vxaFollowGate .fg-title{font-size:25px;font-weight:800;line-height:1.25;margin-bottom:10px}
+#vxaFollowGate .fg-sub{font-size:14px;line-height:1.5;color:#cfc6e6;max-width:300px;margin-bottom:30px}
+#vxaFollowGate .fg-btn{width:100%;max-width:340px;border:0;border-radius:999px;padding:17px 20px;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
+#vxaFollowGate .fg-follow{background:linear-gradient(135deg,#ff4f9a,#6d3bf5);color:#fff;box-shadow:0 12px 30px #6d3bf566;margin-bottom:12px}
+#vxaFollowGate .fg-follow:active{transform:scale(.98)}
+#vxaFollowGate .fg-skip{background:transparent;color:#cfc6e6;font-weight:700;padding:14px 20px}
 .rs-badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px}
 .rs-badge{background:#f7f5ff;border-radius:12px;padding:12px 8px;text-align:center;font-size:12px;font-weight:600;color:#4b3a7a}
 .recharge-box .rb-label{font-size:7px;color:#fbbf24;text-align:center;line-height:1.2}
@@ -1484,8 +1495,37 @@ function renderFollowBar(){
     b.style.display=hide?"none":"";
     if(!hide){ b.textContent="♥ Follow"; b.classList.remove("on"); }
   }
+  if(hide){ const g=document.getElementById("vxaFollowGate"); if(g)g.remove(); }
   const c=E("followersCount");
   if(c)c.textContent=followerIds().length;
+}
+let _vxaGateShown=false;
+function maybeShowFollowGate(){
+  try{
+    if(_vxaGateShown)return;
+    if(document.getElementById("vxaFollowGate"))return;
+    if(window.__vxaFollowGateSkipped)return;
+    if(amIRoomOwner()||isFollowingRoom())return;
+    _vxaGateShown=true;
+    const g=document.createElement("div");
+    g.id="vxaFollowGate";
+    const heart=document.createElement("div"); heart.className="fg-heart"; heart.textContent="♥";
+    const room=document.createElement("div"); room.className="fg-room"; room.textContent=(roomData&&roomData.name)||"VoxaChat Room";
+    const title=document.createElement("div"); title.className="fg-title"; title.textContent="Is room ko follow karo";
+    const sub=document.createElement("div"); sub.className="fg-sub"; sub.textContent="Follow karke room ki updates aur events sabse pehle paao.";
+    const follow=document.createElement("button"); follow.type="button"; follow.className="fg-btn fg-follow"; follow.textContent="♥ Follow";
+    const skip=document.createElement("button"); skip.type="button"; skip.className="fg-btn fg-skip"; skip.textContent="Skip";
+    follow.onclick=function(){
+      try{ if(typeof toggleFollowRoom==="function") toggleFollowRoom(); }catch(_){}
+      try{ g.remove(); }catch(_){}
+    };
+    skip.onclick=function(){
+      window.__vxaFollowGateSkipped=true;
+      try{ g.remove(); }catch(_){}
+    };
+    g.append(heart,room,title,sub,follow,skip);
+    document.body.appendChild(g);
+  }catch(_){}
 }
 function toggleFollowRoom(){
   if(amIRoomOwner()||isFollowingRoom()){ renderFollowBar(); return; }
