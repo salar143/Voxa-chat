@@ -2339,28 +2339,94 @@ function onRoomSync(key){
     try{renderRoomPK()}catch(_){}
   }
 }
-E("liveCountBtn").onclick=()=>{
-  const body=panel("Users in Room");
-  const ids=Object.keys(seatStates).map(k=>{
-    const s=seatStates[k];
-    const fu=loadJSON("voxa_user_"+s.id,{id:s.id,name:s.name,pic:s.pic,levels:s.levels,role:s.role,vip:s.vip});
-    return fu;
-  });
-  if(!mySeatNumber)ids.unshift(ME);
-  note(body,"Total online: "+ids.length);
-  if(ids.length===0)note(body,"Koi user online nahi.");
-  ids.forEach(fu=>{
-    const row=document.createElement("div");
-    row.className="list-item";
-    row.style.cursor="pointer";
-    row.innerHTML=picHtml(fu)
-      +'<div style="flex:1;min-width:0"><div><span class="c-name">'+shortName(fu.name)+'</span>'+roleTag(fu)+'</div>'
-      +'<div style="font-size:10px;color:#cbb6d9">ID: '+showId(fu)+'</div>'+tagsLine(fu)+'</div>'
-      +'<span class="row-arrow" style="color:#d1bddf">›</span>';
-    row.onclick=()=>openFullProfile(fu);
-    body.append(row);
-  });
-};
+function onlineMemberList(){
+  const out=[], seen={};
+  function add(o){
+    if(!o)return;
+    const key=String(o.uid||o.id||"").trim();
+    if(!key||key==="guest"||seen[key])return;
+    seen[key]=1;
+    out.push(Object.assign({},o,{uid:key}));
+  }
+  try{
+    const ms=VOXA_RT.members()||[];
+    ms.forEach(m=>{ add({uid:String(m.uid||m.id||""),id:String(m.id||""),nickname:m.name||"User",name:m.name||"User",photo:m.pic||"",profile_photo:m.pic||"",levels:m.levels||null,role:m.role||"",vip:m.vip||0}) });
+  }catch(_){}
+  try{
+    Object.keys(seatStates).forEach(k=>{
+      const s=seatStates[k]||{};
+      const u=Object.assign({},loadJSON("voxa_user_"+s.id,{}),s);
+      add({uid:String(u.id||u.uid||""),id:String(u.id||""),nickname:u.name||"User",name:u.name||"User",photo:u.pic||"",profile_photo:u.pic||"",levels:u.levels||null,role:u.role||"",vip:u.vip||0,gender:u.gender||"",dob:u.dob||"",active_level:Number(u.active_level||u.level||(u.levels&&u.levels.profile)||0),charm_level:Number(u.charm_level||(u.levels&&u.levels.charm)||0),wealth_level:Number(u.wealth_level||(u.levels&&u.levels.wealth)||0)});
+    });
+  }catch(_){}
+  add({uid:String(MY_ID||""),id:String(MY_ID||""),nickname:ME.name||"User",name:ME.name||"User",photo:bestPhoto(ME)||ME.pic||"",profile_photo:bestPhoto(ME)||ME.pic||"",gender:ME.gender||"",dob:ME.dob||"",active_level:Number(ME.active_level||ME.level||0),charm_level:Number(ME.charm_level||0),wealth_level:Number(ME.wealth_level||0),levels:ME.levels||null,role:ME.role||"",vip:ME.vip||0});
+  return out;
+}
+async function openOnlineSheet(){
+  let sheet=document.getElementById("onlineSheet");
+  if(sheet)sheet.remove();
+  sheet=document.createElement("section");
+  sheet.className="room-sheet";
+  sheet.id="onlineSheet";
+  sheet.innerHTML='<div class="rs-head"><button type="button" class="rs-x" id="osClose" aria-label="Close">✕</button><div style="font-size:16px;font-weight:800" id="osTitle">Online Users</div></div>'
+    +'<div class="rs-body" id="osBody"><div class="rs-empty">Loading…</div></div>';
+  E("app").append(sheet);
+  sheet.querySelector("#osClose").onclick=()=>sheet.remove();
+  let list=onlineMemberList();
+  const sb=window.supabaseClient;
+  if(sb){
+    const ids=list.map(x=>String(x.uid)).filter(x=>x&&x!=="guest");
+    if(ids.length){
+      try{
+        const {data}=await sb.from("profiles").select("id,uid,nickname,name,photo,profile_photo,gender,dob,active_level,charm_level,wealth_level,game_level,role_badge,vip_level").in("uid",ids);
+        const map={};
+        (data||[]).forEach(p=>{ if(!p)return; if(p.uid!=null)map[String(p.uid)]=p; if(p.id!=null)map[String(p.id)]=p; });
+        list=list.map(x=>{
+          const p=map[String(x.uid)]||map[String(x.id||"")];
+          return p?Object.assign({},x,p,{uid:String(x.uid),nickname:firstUserValue(p.nickname,p.name,x.nickname)}):x;
+        });
+      }catch(_){}
+    }
+  }
+  const body=sheet.querySelector("#osBody");
+  if(!body)return;
+  body.replaceChildren();
+  const title=sheet.querySelector("#osTitle");
+  if(title)title.textContent="Online Users ("+list.length+")";
+  const search=document.createElement("div");
+  search.className="rs-search";
+  search.innerHTML='<span style="color:#9a9aa3">🔍</span><input id="osSearch" placeholder="Search by username or ID" autocomplete="off">';
+  body.append(search);
+  const listEl=document.createElement("div");
+  listEl.id="osList";
+  body.append(listEl);
+  const ownerUid=roomOwner?String(roomOwner.uid||""):"";
+  const paint=(q)=>{
+    const term=String(q||"").trim().toLowerCase();
+    listEl.replaceChildren();
+    const rows=list.filter(p=>{
+      if(!term)return true;
+      const n=String((p&&(p.nickname||p.name))||"").toLowerCase();
+      return n.includes(term)||String((p&&p.uid)||"").toLowerCase().includes(term);
+    });
+    if(!rows.length){
+      const p=document.createElement("div");p.className="rs-empty";p.textContent="Koi user online nahi.";
+      listEl.append(p);return;
+    }
+    rows.forEach(p=>{
+      const row=followerRow(p);
+      if(ownerUid&&String(p.uid)===ownerUid){
+        const nm=row.querySelector(".rs-name");
+        if(nm)nm.insertAdjacentHTML("beforeend",'<span class="rs-chip" style="background:#d97706">👑 Owner</span>');
+      }
+      listEl.append(row);
+    });
+  };
+  paint("");
+  const inp=search.querySelector("#osSearch");
+  if(inp)inp.addEventListener("input",e=>paint(e.target.value));
+}
+E("liveCountBtn").onclick=openOnlineSheet;
 E("roomPhoto").onclick=()=>openRoomInfoSheet("followers");
 E("roomInfoTap").onclick=()=>openRoomInfoSheet("followers");
 const voiceChannel=(window.VOXA_RT?VOXA_RT.broadcast("voxa_voice_"+roomID):new BroadcastChannel("voxa_voice_"+roomID));
