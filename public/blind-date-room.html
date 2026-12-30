@@ -8498,7 +8498,7 @@ try{
           if(!Array.isArray(roomData.lockedSeats))roomData.lockedSeats=[];
           try{
             var fk="voxa_follow_room_"+roomID;
-            if(localStorage.getItem(fk)==="1"){
+            if(localStorage.getItem(fk)==="1" && !(typeof amIRoomOwner==="function"&&amIRoomOwner())){
               roomData.followers=Array.isArray(roomData.followers)?roomData.followers:[];
               if(!roomData.followers.map(String).includes(String(MY_ID))) roomData.followers.push(String(MY_ID));
               saveRoom();
@@ -8517,7 +8517,7 @@ try{
   }catch(_){}
   try{
     var fk="voxa_follow_room_"+roomID;
-    if(localStorage.getItem(fk)==="1"){
+    if(localStorage.getItem(fk)==="1" && !(typeof amIRoomOwner==="function"&&amIRoomOwner())){
       roomData.followers=Array.isArray(roomData.followers)?roomData.followers:[];
       if(!roomData.followers.map(String).includes(String(MY_ID))) roomData.followers.push(String(MY_ID));
       saveRoom();
