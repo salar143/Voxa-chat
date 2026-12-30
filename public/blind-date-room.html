@@ -1583,9 +1583,12 @@ function followerRow(p){
 function renderSheetFoot(){
   const b=document.getElementById("rsFollow");
   if(!b)return;
-  const f=isFollowingRoom();
-  b.textContent=f?"Following":"Follow";
-  b.classList.toggle("on",f);
+  const hide=amIRoomOwner()||isFollowingRoom();
+  const foot=b.closest?b.closest(".rs-foot"):b.parentElement;
+  b.hidden=hide;
+  b.style.display=hide?"none":"";
+  if(foot)foot.style.display=hide?"none":"";
+  if(!hide){ b.textContent="Follow"; b.classList.remove("on"); }
 }
 function renderSheetBody(tab){
   const body=document.getElementById("rsBody");
