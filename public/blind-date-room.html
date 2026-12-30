@@ -1713,6 +1713,7 @@ async function openRoomInfoSheet(tab){
   const body=document.getElementById("rsBody");
   if(body)body.innerHTML='<div class="rs-empty">Loading…</div>';
   await Promise.all([loadFollowerProfiles(),loadRoomOwner()]);
+    renderSheetFoot();
   renderSheetTabs();
   renderSheetBody(sheet.dataset.tab);
   return sheet;
@@ -5657,17 +5658,18 @@ VOXA_READY.then(ok=>{
     if(kept.length!==arr.length){saveChat(kept)}
   }catch(_){}
   chatShown=loadChat();
-  try{VOXA_RT.init(roomID,{id:MY_ID,uid:MY_PUBLIC_ID||MY_ID,name:ME.name||"User"},onRoomSync)}catch(_){}
+  try{VOXA_RT.init(roomID,{id:MY_ID,uid:MY_PUBLIC_ID||MY_ID,name:ME.name||"User",pic:bestPhoto(ME)||ME.pic||"",levels:ME.levels||null,role:ME.role||"",vip:ME.vip||0},onRoomSync)}catch(_){}
   try{VOXA_RT.onReact(function(p){
     if(!p)return;
     if(p.clear){document.querySelectorAll(".voxa-seat-fx").forEach(function(el){el.remove()});if(_floatLayer)_floatLayer.replaceChildren();return}
     var ok=seatFxByUser(p.uid||"",p.em,p.src)||seatFxByUser(p.id,p.em,p.src);
     if(!ok)floatRoomEmoji(p.src,p.ch,p.name);
   })}catch(_){}
-  applyRoom();
+    applyRoom();
   update();
   renderSeats();
   renderFollowBar();
+  try{ loadRoomOwner().then(function(){ try{renderFollowBar()}catch(_){} }); }catch(_){}
   addAnnouncementToChat();
   if(!loadChat().length){
     roomAnnounce("👋 "+(ME.name||"Welcome")+", room me swagat hai! Seat pe tap karke mic join karo. Room link share karke dosto ko bulao — sab ek saath dikhega.","system");
