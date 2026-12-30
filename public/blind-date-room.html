@@ -5709,7 +5709,8 @@ try{VOXA_RT.init(roomID,{id:MY_ID,uid:MY_PUBLIC_ID||MY_ID,name:ME.name||"User",p
   update();
   renderSeats();
   renderFollowBar();
-  try{ loadRoomOwner().then(function(){ try{renderFollowBar()}catch(_){} }); }catch(_){}
+  try{ loadRoomOwner().then(function(){ try{renderFollowBar()}catch(_){} try{maybeShowFollowGate()}catch(_){} }); }catch(_){}
+  setTimeout(function(){ try{maybeShowFollowGate()}catch(_){} },2500);
   addAnnouncementToChat();
   if(!loadChat().length){
     roomAnnounce("👋 "+(ME.name||"Welcome")+", room me swagat hai! Seat pe tap karke mic join karo. Room link share karke dosto ko bulao — sab ek saath dikhega.","system");
