@@ -337,6 +337,7 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .room-sheet{position:absolute;inset:0;z-index:60;background:#fff;color:#171717;display:flex;flex-direction:column;border-radius:18px 18px 0 0;overflow:hidden}
 .rs-head{display:flex;align-items:center;gap:10px;padding:12px 14px 4px}
 .rs-x{border:0;background:none;font-size:22px;line-height:1;color:#222;cursor:pointer;padding:2px 6px}
+.rs-back{border:0;background:none;font-size:15px;font-weight:800;color:#171717;cursor:pointer;padding:8px 10px 8px 0;display:flex;align-items:center;gap:4px;flex:0 0 auto}
 .rs-tabs{display:flex;gap:18px;padding:0 14px;border-bottom:1px solid #ececf0;overflow-x:auto;scrollbar-width:none}
 .rs-tabs::-webkit-scrollbar{display:none}
 .rs-tab{border:0;background:none;padding:10px 0;font-size:14px;font-weight:600;color:#8b8b93;white-space:nowrap;position:relative;cursor:pointer;flex:0 0 auto}
@@ -1124,7 +1125,7 @@ svg{stroke-width:1.9}
 <button type="button" class="icon" id="powerBtn" aria-label="Exit or minimize"><svg><use href="#power"/></svg></button>
 </header>
 <nav class="room-menu" id="roomMenu" hidden aria-label="Room menu"></nav>
-<div class="line"><span id="modeLabel">Normal · 20 Seats</span><button type="button" class="fr-count" id="followersBtn"><b id="followersCount">0</b> followers</button><button type="button" class="livecount" id="liveCountBtn"><svg><use href="#users"/></svg><span id="liveCount">1 online</span></button></div>
+<div class="line"><span id="modeLabel">Normal · 20 Seats</span><button type="button" class="livecount" id="liveCountBtn"><svg><use href="#users"/></svg><span id="liveCount">1 online</span></button></div>
 <section class="vstage" id="vStage" hidden>
   <div class="vframe" id="vFrame">
     <button type="button" class="vplay" id="vPlay" aria-label="Play video">▶</button>
@@ -1739,7 +1740,7 @@ async function openRoomInfoSheet(tab){
     sheet=document.createElement("section");
     sheet.className="room-sheet";
     sheet.id="roomSheet";
-    sheet.innerHTML='<div class="rs-head"><button type="button" class="rs-x" id="rsClose" aria-label="Close">✕</button><div style="font-size:16px;font-weight:800" id="rsTitle">'+(roomData.name||"Room")+'</div></div>'
+    sheet.innerHTML='<div class="rs-head"><button type="button" class="rs-back" id="rsClose" aria-label="Back">← Back</button><div style="font-size:16px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="rsTitle">'+(roomData.name||"Room")+'</div></div>'
       +'<div class="rs-tabs" id="rsTabs"></div>'
       +'<div class="rs-body" id="rsBody"></div>'
       +'<div class="rs-foot"><button type="button" class="rs-follow" id="rsFollow"></button></div>';
@@ -1758,7 +1759,6 @@ async function openRoomInfoSheet(tab){
   renderSheetBody(sheet.dataset.tab);
   return sheet;
 }
-E("followersBtn").onclick=()=>openRoomInfoSheet("followers");
 if(E("modeLabel")){E("modeLabel").style.cursor="pointer";E("modeLabel").title="Room mode change karo";E("modeLabel").onclick=openModePicker;}
 if(E("vSelect"))E("vSelect").onclick=openVideoPicker;
 if(E("vPlay"))E("vPlay").onclick=openVideoPicker;
