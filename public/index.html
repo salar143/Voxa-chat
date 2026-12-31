@@ -42,6 +42,8 @@ body{
   grid-template-rows:repeat(2,1fr);
   gap:12px;
   transform:rotate(-8deg) scale(1.12);
+  animation:dateScene 24s ease-in-out infinite alternate;
+  will-change:transform;
 }
 
 .tile{
@@ -50,6 +52,8 @@ body{
   background-position:center;
   background-size:cover;
   background-color:#41245e;
+  animation:portraitDrift 18s ease-in-out infinite alternate;
+  will-change:background-position,background-size;
 }
 
 .tile:nth-child(1){
@@ -69,23 +73,36 @@ body{
 }
 
 .tile:nth-child(5){
-  background:linear-gradient(135deg,#7535aa,#19999c);
+  background-image:url("https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop");
+  animation-delay:-9s;
 }
 
 .tile:nth-child(6){
-  background:linear-gradient(135deg,#294b76,#a6498a);
+  background-image:url("https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600&auto=format&fit=crop");
+  animation-delay:-5s;
+}
+
+.tile:nth-child(2n){
+  animation-delay:-6s;
+}
+
+@keyframes dateScene{
+  from{transform:rotate(-8deg) scale(1.12) translate3d(0,0,0)}
+  to{transform:rotate(-5deg) scale(1.17) translate3d(0,-10px,0)}
+}
+
+@keyframes portraitDrift{
+  from{background-position:48% 48%;background-size:100%}
+  to{background-position:54% 52%;background-size:112%}
 }
 
 .shade{
   position:fixed;
   inset:0;
   z-index:-2;
-  background:linear-gradient(
-    180deg,
-    #160b3199,
-    #110d29df 48%,
-    #090b1afa
-  );
+  background:
+    radial-gradient(ellipse at 50% 18%,#f2a96030,transparent 48%),
+    linear-gradient(180deg,#160b3199,#110d29df 48%,#090b1afa);
 }
 
 .hearts{
@@ -386,6 +403,7 @@ dialog p{
 
 @media(prefers-reduced-motion:reduce){
   .heart{display:none}
+  .collage,.tile{animation:none}
 }
 </style>
 </head>
