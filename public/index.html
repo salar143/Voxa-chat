@@ -8,6 +8,9 @@
 <title>VoxaChat - Login</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
 
 <style>
 *{
@@ -299,6 +302,20 @@ textarea{
   gap:10px;
 }
 
+.iti{
+  display:block;
+  width:100%;
+}
+
+.iti__tel-input{
+  width:100%;
+}
+
+.iti__country-list,
+.iti__search-input{
+  color:#211734;
+}
+
 .birth{
   display:grid;
   grid-template-columns:1fr 1.45fr 1.2fr;
@@ -473,14 +490,14 @@ dialog p{
 
     <section class="step" id="s2">
       <div class="progress">Phone login</div>
-      <p class="sub">International number ke saath country code enter karein.</p>
+      <p class="sub">Country code par tap karke apna country select karein.</p>
 
       <label for="phoneInput">Phone number</label>
       <input id="phoneInput"
              type="tel"
              inputmode="tel"
              autocomplete="tel"
-             placeholder="+91 98765 43210">
+             placeholder="Phone number">
 
       <button class="btn" id="sendOtpBtn" type="button">
         Send OTP
@@ -672,6 +689,8 @@ let photoFile = null;
 let previewURL = null;
 let busy = false;
 let phoneNumber = "";
+let phoneIti = null;
+let phoneUtilsPromise = Promise.resolve();
 
 function err(message) {
   E("err").textContent = String(message);
@@ -855,6 +874,8 @@ function reset() {
   E("bio").value = "";
   E("phoneInput").value = "";
   E("otpInput").value = "";
+  phoneNumber = "";
+  if (phoneIti) phoneIti.setCountry("in");
   E("bday").value = "";
   E("bmon").value = "";
   E("byear").value = "";
@@ -927,6 +948,22 @@ async function loadSession() {
   go(4);
 }
 
+if (window.intlTelInput) {
+  const utilsUrl =
+    "https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js";
+  phoneIti = window.intlTelInput(E("phoneInput"), {
+    initialCountry: "in",
+    preferredCountries: ["in", "us", "gb", "ae", "pk", "bd"],
+    separateDialCode: true,
+    countrySearch: true,
+    useFullscreenPopup: true,
+    loadUtils: () => {
+      phoneUtilsPromise = import(utilsUrl);
+      return phoneUtilsPromise;
+    }
+  });
+}
+
 E("facebookBtn").onclick = async () => {
   if (!sb || busy) return;
   busy = true;
@@ -960,13 +997,8 @@ E("otpBack").onclick = () => go(2);
 
 E("sendOtpBtn").onclick = async () => {
   if (!sb || busy) return;
-
-  phoneNumber = E("phoneInput").value
-    .replace(/[^\d+]/g, "")
-    .trim();
-
-  if (!/^\\+[1-9]\\d{7,14}$/.test(phoneNumber)) {
-    err("Phone number country code ke saath enter karein. Example: +919876543210");
+  if (!phoneIti) {
+    err("Country code selector load nahi hua. Page refresh karke try karein.");
     return;
   }
 
@@ -974,6 +1006,15 @@ E("sendOtpBtn").onclick = async () => {
   clearError();
 
   try {
+    await phoneUtilsPromise;
+    phoneNumber = phoneIti.getNumber();
+    if (
+      !phoneIti.isValidNumber() ||
+      !/^\+[1-9]\d{7,14}$/.test(phoneNumber)
+    ) {
+      throw new Error("Selected country code ke saath valid phone number enter karein.");
+    }
+
     browserID();
     const { error } = await sb.auth.signInWithOtp({
       phone: phoneNumber
@@ -993,7 +1034,7 @@ E("verifyOtpBtn").onclick = async () => {
   if (!sb || busy) return;
 
   const token = E("otpInput").value.trim();
-  if (!/^\\d{6,8}$/.test(token)) {
+  if (!/^\d{6,8}$/.test(token)) {
     err("Valid OTP enter karein.");
     return;
   }
