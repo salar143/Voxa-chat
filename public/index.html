@@ -453,6 +453,47 @@ dialog p{
 
     </section>
 
+    <section class="step" id="s2">
+      <div class="progress">Phone login</div>
+      <p class="sub">International number ke saath country code enter karein.</p>
+
+      <label for="phoneInput">Phone number</label>
+      <input id="phoneInput"
+             type="tel"
+             inputmode="tel"
+             autocomplete="tel"
+             placeholder="+91 98765 43210">
+
+      <button class="btn" id="sendOtpBtn" type="button">
+        Send OTP
+      </button>
+
+      <button class="back" id="phoneBack" type="button">
+        ← Back
+      </button>
+    </section>
+
+    <section class="step" id="s3">
+      <div class="progress">Verify phone</div>
+      <p class="sub">Aapke phone par bheja 6-digit OTP enter karein.</p>
+
+      <label for="otpInput">OTP</label>
+      <input id="otpInput"
+             type="text"
+             inputmode="numeric"
+             autocomplete="one-time-code"
+             maxlength="8"
+             placeholder="123456">
+
+      <button class="btn" id="verifyOtpBtn" type="button">
+        Verify & Continue
+      </button>
+
+      <button class="back" id="otpBack" type="button">
+        ← Back
+      </button>
+    </section>
+
     <section class="step" id="s4">
 
       <div class="progress">Step 1 of 3</div>
@@ -612,6 +653,7 @@ let gender = "";
 let photoFile = null;
 let previewURL = null;
 let busy = false;
+let phoneNumber = "";
 
 function err(message) {
   E("err").textContent = String(message);
@@ -664,6 +706,10 @@ function setBusy(value) {
     "birthdayBack",
     "nameBack",
     "signoutBtn",
+    "sendOtpBtn",
+    "verifyOtpBtn",
+    "phoneBack",
+    "otpBack",
     "av",
     "gF",
     "gM"
@@ -675,6 +721,8 @@ function setBusy(value) {
     "firstName",
     "lastName",
     "bio",
+    "phoneInput",
+    "otpInput",
     "bday",
     "bmon",
     "byear",
@@ -787,6 +835,8 @@ function reset() {
   E("firstName").value = "";
   E("lastName").value = "";
   E("bio").value = "";
+  E("phoneInput").value = "";
+  E("otpInput").value = "";
   E("bday").value = "";
   E("bmon").value = "";
   E("byear").value = "";
@@ -859,13 +909,93 @@ async function loadSession() {
   go(4);
 }
 
-E("facebookBtn").onclick =
-E("phoneBtn").onclick = () => {
-  E("soon").showModal();
+E("facebookBtn").onclick = async () => {
+  if (!sb || busy) return;
+  busy = true;
+  E("facebookBtn").disabled = true;
+  clearError();
+
+  try {
+    browserID();
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: "facebook",
+      options: {
+        redirectTo: CALLBACK_URL
+      }
+    });
+    if (error) throw error;
+  } catch (error) {
+    err(error.message || "Facebook login failed.");
+    busy = false;
+    E("facebookBtn").disabled = false;
+  }
 };
 
-E("closeSoon").onclick = () => {
-  E("soon").close();
+E("phoneBtn").onclick = () => {
+  if (busy) return;
+  clearError();
+  go(2);
+};
+
+E("phoneBack").onclick = () => go(1);
+E("otpBack").onclick = () => go(2);
+
+E("sendOtpBtn").onclick = async () => {
+  if (!sb || busy) return;
+
+  phoneNumber = E("phoneInput").value
+    .replace(/[^\d+]/g, "")
+    .trim();
+
+  if (!/^\\+[1-9]\\d{7,14}$/.test(phoneNumber)) {
+    err("Phone number country code ke saath enter karein. Example: +919876543210");
+    return;
+  }
+
+  setBusy(true);
+  clearError();
+
+  try {
+    browserID();
+    const { error } = await sb.auth.signInWithOtp({
+      phone: phoneNumber
+    });
+    if (error) throw error;
+
+    E("otpInput").value = "";
+    go(3);
+  } catch (error) {
+    err(error.message || "OTP nahi bheja ja saka.");
+  } finally {
+    setBusy(false);
+  }
+};
+
+E("verifyOtpBtn").onclick = async () => {
+  if (!sb || busy) return;
+
+  const token = E("otpInput").value.trim();
+  if (!/^\\d{6,8}$/.test(token)) {
+    err("Valid OTP enter karein.");
+    return;
+  }
+
+  setBusy(true);
+  clearError();
+
+  try {
+    const { error } = await sb.auth.verifyOtp({
+      phone: phoneNumber,
+      token,
+      type: "sms"
+    });
+    if (error) throw error;
+    await loadSession();
+  } catch (error) {
+    err(error.message || "OTP verify nahi hua.");
+  } finally {
+    setBusy(false);
+  }
 };
 
 E("gF").onclick = () => pickGender("Female");
