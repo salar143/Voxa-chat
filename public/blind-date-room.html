@@ -22,10 +22,81 @@ window.VOXA_RT=(function(){
   var sb=window.supabaseClient||null;
   var CID="c"+Math.random().toString(36).slice(2,10);
   var syncCh=null, roomId=null, onSyncCb=null, ready=false, initAt=0, chatKeyLocal="", selfId="";
+  var channelStates=new WeakMap();
   function log(){ if(window.VOXA_RT_DEBUG){ try{ console.log.apply(console,["[VOXA RT]"].concat([].slice.call(arguments))) }catch(_){} } }
+  function queueSend(ch,payload,attempts){
+    var state=channelStates.get(ch);
+    if(!state)return;
+    var key=payload&&payload.event==="state"&&payload.payload&&payload.payload.k;
+    if(key){
+      for(var i=0;i<state.queue.length;i++){
+        var queued=state.queue[i].payload;
+        if(queued.event==="state"&&queued.payload&&queued.payload.k===key){
+          state.queue[i]={payload:payload,attempts:attempts||0};
+          return;
+        }
+      }
+    }
+    if(state.queue.length>=200){
+      console.warn("[VOXA RT] Realtime queue full; message dropped",payload&&payload.event);
+      return;
+    }
+    state.queue.push({payload:payload,attempts:attempts||0});
+  }
+  function sendNow(ch,item){
+    try{
+      var result=ch.send(item.payload);
+      if(result&&result.then){
+        result.then(function(status){
+          if(status!=="ok"){
+            console.warn("[VOXA RT] Realtime send failed",status,item.payload&&item.payload.event);
+            if(item.payload&&item.payload.event==="state"&&item.attempts<2){
+              item.attempts++;
+              queueSend(ch,item.payload,item.attempts);
+              setTimeout(function(){flushQueue(ch)},1200);
+            }
+          }
+        }).catch(function(error){
+          console.warn("[VOXA RT] Realtime send error",error);
+          if(item.payload&&item.payload.event==="state"&&item.attempts<2){
+            item.attempts++;
+            queueSend(ch,item.payload,item.attempts);
+            setTimeout(function(){flushQueue(ch)},1200);
+          }
+        });
+      }
+    }catch(error){
+      console.warn("[VOXA RT] Realtime send error",error);
+      if(item.payload&&item.payload.event==="state"&&item.attempts<2){
+        item.attempts++;
+        queueSend(ch,item.payload,item.attempts);
+        setTimeout(function(){flushQueue(ch)},1200);
+      }
+    }
+  }
+  function flushQueue(ch){
+    var state=channelStates.get(ch);
+    if(!state||state.status!=="SUBSCRIBED"||!state.queue.length)return;
+    var queue=state.queue.splice(0);
+    queue.forEach(function(item){sendNow(ch,item)});
+  }
+  function subscribe(ch,onStatus){
+    channelStates.set(ch,{status:"SUBSCRIBING",queue:[]});
+    ch.subscribe(function(status){
+      var state=channelStates.get(ch);
+      if(state)state.status=status;
+      if(status==="SUBSCRIBED")flushQueue(ch);
+      if(onStatus)onStatus(status);
+    });
+  }
   function safeSend(ch,payload){
     if(!ch)return;
-    try{ var p=ch.send(payload); if(p&&p.catch)p.catch(function(){}); }catch(_){}
+    var state=channelStates.get(ch);
+    if(state&&state.status!=="SUBSCRIBED"){
+      queueSend(ch,payload);
+      return;
+    }
+    sendNow(ch,{payload:payload,attempts:0});
   }
 
   /* BroadcastChannel jaisa hi API — same functions, bas network ke through */
@@ -39,7 +110,7 @@ window.VOXA_RT=(function(){
         if(listener){ try{ listener({data:d.d}) }catch(_){} }
         else{ queue.push(d.d); if(queue.length>200)queue.shift(); }
       });
-      ch.subscribe(function(st){ log(name,st) });
+      subscribe(ch,function(st){ log(name,st) });
     }
     return {
       postMessage:function(data){ safeSend(ch,{type:"broadcast",event:"msg",payload:{d:data,_c:CID}}) },
@@ -141,7 +212,7 @@ window.VOXA_RT=(function(){
       try{ localStorage.setItem("voxa_invite_"+roomId+"_"+pl.to,JSON.stringify(pl.invite)) }catch(_){}
     });
 
-    syncCh.subscribe(function(status){
+    subscribe(syncCh,function(status){
       log("room",status);
       if(status==="SUBSCRIBED"){
         try{ syncCh.track({id:selfId,uid:String(me.uid||""),name:me.name||"User",pic:me.pic||"",levels:me.levels||null,role:me.role||"",vip:me.vip||0,at:Date.now()}) }catch(_){}
@@ -186,6 +257,7 @@ window.VOXA_RT=(function(){
   return {
     broadcast:broadcast,
     init:init,
+    isSubscribed:function(){var state=syncCh&&channelStates.get(syncCh);return !!(state&&state.status==="SUBSCRIBED")},
     publish:publish,
     pushState:pushState,
     presenceCount:presenceCount,
