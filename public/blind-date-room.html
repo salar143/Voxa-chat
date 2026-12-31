@@ -2470,6 +2470,7 @@ async function openOnlineSheet(){
       }catch(_){}
     }
   }
+    list=sortOnline(list);
   const body=sheet.querySelector("#osBody");
   if(!body)return;
   body.replaceChildren();
@@ -2496,10 +2497,15 @@ async function openOnlineSheet(){
       listEl.append(p);return;
     }
     rows.forEach(p=>{
-      const row=followerRow(p);
-      if(ownerUid&&String(p.uid)===ownerUid){
-        const nm=row.querySelector(".rs-name");
-        if(nm)nm.insertAdjacentHTML("beforeend",'<span class="rs-chip" style="background:#d97706">👑 Owner</span>');
+            const row=followerRow(p);
+      const nm=row.querySelector(".rs-name");
+      const role=String(p.role||"").toLowerCase();
+      const isAdm=(roomData.admins||[]).map(String).indexOf(String(p.uid))>=0;
+      if(nm){
+        if(ownerUid&&String(p.uid)===ownerUid)nm.insertAdjacentHTML("beforeend",'<span class="rs-chip" style="background:#d97706">👑 Owner</span>');
+        else if(role==="admin"||isAdm)nm.insertAdjacentHTML("beforeend",'<span class="rs-chip" style="background:#2563eb">Admin</span>');
+        else if(role==="manager")nm.insertAdjacentHTML("beforeend",'<span class="rs-chip" style="background:#7c3aed">Manager</span>');
+        else if(role==="official")nm.insertAdjacentHTML("beforeend",'<span class="rs-chip" style="background:#16a34a">Official</span>');
       }
       listEl.append(row);
     });
@@ -2509,6 +2515,7 @@ async function openOnlineSheet(){
   if(inp)inp.addEventListener("input",e=>paint(e.target.value));
 }
 E("liveCountBtn").onclick=openOnlineSheet;
+try{ setInterval(function(){ try{updateLiveCount()}catch(_){} }, 5000); }catch(_){}
   function vxaCloseRoomSheet(){ const s=document.getElementById("roomSheet"); if(s)s.remove(); }
 E("roomPhoto").onclick=()=>openRoomInfoSheet("followers");
 E("roomInfoTap").onclick=()=>openRoomInfoSheet("followers");
