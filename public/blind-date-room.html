@@ -8622,6 +8622,270 @@ try{
   try{ renderSeats(); }catch(_){}
 
 })();
-  </script>                                                                      </script> 
+  </script>
+<script>
+/* v13: transparent glass seats + real photo theme + video-mode seat lock + room ON/OFF (owner/admin only) */
+(function(){
+  if(window.__vxaV13)return; window.__vxaV13=1;
+  var U="https://images.unsplash.com/", Q="?auto=format&fit=crop&w=900&q=70";
+  function tbg(id,tint){ return "linear-gradient(180deg,"+tint+"),url('"+U+id+Q+"') center/cover no-repeat !important"; }
+  var css=
+    /* ---- real picture theme backgrounds (photo + light dark tint) ---- */
+    '.app[data-theme="sunset"]{--bg:'+tbg("photo-1419242902214-272b3f66ee7a","#12081866,#0b0410a6")+'}'+
+    '.app[data-theme="crimson"]{--bg:'+tbg("photo-1419242902214-272b3f66ee7a","#12081866,#0b0410a6")+'}'+
+    '.app[data-theme="midnight"]{--bg:'+tbg("photo-1519681393784-d120267933ba","#080b1a66,#04060fa6")+'}'+
+    '.app[data-theme="ocean"]{--bg:'+tbg("photo-1507525428034-b723cf961d3e","#04121a66,#020a10a6")+'}'+
+    '.app[data-theme="rose"]{--bg:'+tbg("photo-1494972308805-463bc619d34e","#1a051066,#0d0208a6")+'}'+
+    '.app[data-skin="galaxy"][data-theme]{--bg:'+tbg("photo-1502134249126-9f3755a50d78","#0a062066,#05030fa6")+'}'+
+    '.app[data-skin="palace"][data-theme]{--bg:'+tbg("photo-1512453979798-5ea266f8880c","#1c0d0466,#0d0502a6")+'}'+
+    '.app[data-skin="garden"][data-theme]{--bg:'+tbg("photo-1470071459604-3b5ec3a7fe05","#05170f66,#020b07a6")+'}'+
+    '.app[data-skin="neon"][data-theme]{--bg:'+tbg("photo-1514525253161-7a46d19cd819","#0a042066,#04010fa6")+'}'+
+    /* ---- transparent glass seats (normal + video/YouTube mode) ---- */
+    '.app .seat .avatar,.app.is-video .seat .avatar,.app[data-theme] .seat .avatar{background:radial-gradient(circle at 32% 22%,rgba(255,255,255,.20),rgba(255,255,255,.05) 42%,rgba(255,255,255,0) 64%),rgba(24,18,36,.30) !important;border:1px solid rgba(255,255,255,.45) !important;box-shadow:inset 0 1px 4px rgba(255,255,255,.22),inset 0 -8px 14px rgba(0,0,0,.28),0 4px 12px rgba(0,0,0,.35) !important;color:#e8e0f5 !important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}'+
+    '.app .seat .avatar svg,.app.is-video .seat .avatar svg{color:#e8def7 !important;opacity:.92}'+
+    '.app .seat .avatar.locked,.app.is-video .seat .avatar.locked{background:radial-gradient(circle at 32% 22%,rgba(255,255,255,.14),rgba(255,255,255,.03) 44%,rgba(0,0,0,0) 64%),rgba(18,14,28,.34) !important;border:1px solid rgba(255,255,255,.30) !important;box-shadow:inset 0 1px 3px rgba(255,255,255,.16),0 3px 10px rgba(0,0,0,.30) !important}'+
+    '.app .seat .avatar.locked svg{color:#e2dcf0 !important;opacity:.88;width:19px;height:19px}'+
+    '.app .seat .avatar.occupied,.app.is-video .seat .avatar.occupied{background:#120a0e !important;border:1px solid #ffd98a !important;box-shadow:0 0 0 2px #ffd98a,0 0 14px #ffb84d99,0 5px 12px #00000099 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}'+
+    /* ---- room OFF overlay ---- */
+    '#vxaRoomOff{position:absolute;inset:0;z-index:4000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:linear-gradient(180deg,rgba(8,6,16,.86),rgba(8,6,16,.95));-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);color:#fff}'+
+    '#vxaRoomOff.on{display:flex}'+
+    '#vxaRoomOff .vxa-off-ic{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25)}'+
+    '#vxaRoomOff .vxa-off-ic svg{width:34px;height:34px;stroke:#ffd98a;fill:none;stroke-width:1.8}'+
+    '#vxaRoomOff h3{font-size:18px;font-weight:800;color:#ffd98a;margin:0}'+
+    '#vxaRoomOff p{font-size:12.5px;line-height:1.6;color:#e6dcf2;margin:0;max-width:300px}'+
+    '#vxaRoomOff .vxa-off-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}'+
+    '#vxaRoomOff button{border:0;border-radius:999px;padding:11px 22px;font-weight:800;font-size:13px;cursor:pointer;color:#fff;background:rgba(255,255,255,.14)}'+
+    '#vxaRoomOff button.vxa-on{background:linear-gradient(180deg,#ffc46b,#ff7a18);color:#3b1200}';
+  try{ var st=document.createElement("style"); st.id="vxaV13Css"; st.textContent=css; (document.head||document.documentElement).appendChild(st); }catch(_){}
+
+  /* ================= staff (owner/admin) check ================= */
+  function isAdminStaff(){
+    try{
+      if(typeof isRoomOwnerMe==="function" && isRoomOwnerMe())return true;
+      if(typeof amIRoomOwner==="function" && amIRoomOwner())return true;
+      if(typeof roomData!=="undefined" && roomData && roomData.owner_uid && typeof ME!=="undefined" && ME && String(roomData.owner_uid)===String(ME.uid||ME.id||""))return true;
+      if(typeof amIRoomAdmin==="function" && amIRoomAdmin())return true;
+      if(typeof ME!=="undefined" && ME && (ME.role==="owner"||ME.role==="admin"))return true;
+    }catch(_){}
+    return false;
+  }
+
+  /* ================= seat lock (all modes; video mode seats locked by default) ================= */
+  function baseLocked(n){ try{ return (roomData.lockedSeats||[]).map(String).indexOf(String(n))>-1; }catch(_){ return false; } }
+  function videoOpen(){ try{ if(!Array.isArray(roomData.videoOpenSeats))roomData.videoOpenSeats=[]; return roomData.videoOpenSeats.map(String); }catch(_){ return []; } }
+  function curMode(){ try{ return (typeof mode!=="undefined")?mode:"normal"; }catch(_){ return "normal"; } }
+  function effectiveSeatLocked(n){
+    if(baseLocked(n))return true;
+    if(curMode()==="video" && videoOpen().indexOf(String(n))<0)return true;
+    return false;
+  }
+  function vLockSeat(n){
+    n=parseInt(n,10); if(!n)return;
+    if(!isAdminStaff()){ try{toast("Sirf owner/admin seat lock kar sakte hain.");}catch(_){} return; }
+    try{
+      roomData.lockedSeats=Array.isArray(roomData.lockedSeats)?roomData.lockedSeats:[];
+      if(roomData.lockedSeats.map(String).indexOf(String(n))<0)roomData.lockedSeats.push(String(n));
+      if(Array.isArray(roomData.videoOpenSeats))roomData.videoOpenSeats=roomData.videoOpenSeats.filter(function(x){return String(x)!==String(n)});
+    }catch(_){}
+    try{
+      seatStates=loadJSON(seatKey,{});
+      if(seatStates&&seatStates[n]){
+        delete seatStates[n];
+        if(String(mySeatNumber)===String(n)){ mySeatNumber=null; try{stopMic();disconnectVoiceAll();stopMusic()}catch(_){} }
+        saveJSON(seatKey,seatStates);
+      }
+    }catch(_){}
+    try{ saveRoom(); renderSeats(); toast("Seat "+n+" locked."); }catch(_){}
+  }
+  function vUnlockSeat(n){
+    n=parseInt(n,10); if(!n)return;
+    if(!isAdminStaff()){ try{toast("Sirf owner/admin seat unlock kar sakte hain.");}catch(_){} return; }
+    try{
+      roomData.lockedSeats=(roomData.lockedSeats||[]).filter(function(x){return String(x)!==String(n)});
+      if(curMode()==="video"){
+        roomData.videoOpenSeats=Array.isArray(roomData.videoOpenSeats)?roomData.videoOpenSeats:[];
+        if(roomData.videoOpenSeats.map(String).indexOf(String(n))<0)roomData.videoOpenSeats.push(String(n));
+      }
+    }catch(_){}
+    try{ saveRoom(); renderSeats(); toast("Seat "+n+" unlocked."); }catch(_){}
+  }
+
+  /* ================= room power (ON/OFF) ================= */
+  var powerOff=false, noStaffTicks=0, startedAt=Date.now();
+  function presenceStaff(){
+    try{
+      if(isAdminStaff())return true;
+      var rt=window.VOXA_RT;
+      if(!rt||!rt.ready)return null;
+      var list=rt.members()||[];
+      if(!list.length)return false;
+      var adminIds=(roomData.admins||[]).map(String), ownerIds=[];
+      try{ if(typeof roomOwner!=="undefined"&&roomOwner){ [roomOwner.uid,roomOwner.id,roomOwner.uuid].forEach(function(x){ if(x)ownerIds.push(String(x)); }); } }catch(_){}
+      try{ if(roomData.owner_uid)ownerIds.push(String(roomData.owner_uid)); if(roomData.owner_id)ownerIds.push(String(roomData.owner_id)); }catch(_){}
+      for(var i=0;i<list.length;i++){
+        var m=list[i]||{}, ids=[m.id,m.uid].filter(Boolean).map(String);
+        if(String(m.role||"").toLowerCase()==="owner")return true;
+        for(var j=0;j<ids.length;j++){
+          if(ownerIds.indexOf(ids[j])>-1)return true;
+          if(adminIds.indexOf(ids[j])>-1)return true;
+        }
+      }
+      return false;
+    }catch(_){ return null; }
+  }
+  function leaveSeatIfAny(){
+    try{
+      if(!mySeatNumber)return;
+      seatStates=loadJSON(seatKey,{});
+      delete seatStates[mySeatNumber];
+      mySeatNumber=null;
+      saveJSON(seatKey,seatStates);
+      try{ stopMic();disconnectVoiceAll();stopMusic(); }catch(_){}
+      try{ renderSeats(); }catch(_){}
+    }catch(_){}
+  }
+  function powerTick(){
+    var s=presenceStaff();
+    if(s===true){
+      noStaffTicks=0;
+      if(powerOff)powerOff=false;
+      if(roomData.roomOn!==true){ try{ roomData.roomOn=true; saveRoom(); }catch(_){} }
+    }else if(s===false){
+      if(Date.now()-startedAt>=4000){
+        noStaffTicks++;
+        if(noStaffTicks>=2 && !powerOff){
+          powerOff=true;
+          if(roomData.roomOn!==false){ try{ roomData.roomOn=false; saveRoom(); }catch(_){} }
+          leaveSeatIfAny();
+        }
+      }
+    }else{
+      powerOff=(roomData.roomOn===false);
+    }
+    upRoomPowerUI();
+  }
+  function buildOverlay(){
+    var app=document.getElementById("app"); if(!app)return null;
+    var el=document.getElementById("vxaRoomOff"); if(el)return el;
+    el=document.createElement("div"); el.id="vxaRoomOff";
+    el.innerHTML='<div class="vxa-off-ic"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>'
+      +'<h3>Room OFF hai</h3><p id="vxaOffMsg"></p>'
+      +'<div class="vxa-off-btns"><button type="button" id="vxaOffExit">Exit room</button></div>';
+    app.appendChild(el);
+    el.querySelector("#vxaOffExit").onclick=function(){
+      try{ stopMic();disconnectVoiceAll();stopMusic(); }catch(_){}
+      try{ if(typeof clearChat==="function")clearChat(); }catch(_){}
+      location.href="party.html";
+    };
+    return el;
+  }
+  function upRoomPowerUI(){
+    var el=buildOverlay(); if(!el)return;
+    el.classList.toggle("on",!!powerOff);
+    var btns=el.querySelector(".vxa-off-btns"), old=el.querySelector("#vxaOffOn");
+    if(powerOff && isAdminStaff()){
+      if(!old){
+        var b=document.createElement("button"); b.type="button"; b.id="vxaOffOn"; b.className="vxa-on"; b.textContent="Turn On Room";
+        b.onclick=function(){ powerOff=false; noStaffTicks=0; try{ roomData.roomOn=true; saveRoom(); }catch(_){} upRoomPowerUI(); try{ renderSeats(); }catch(_){} };
+        btns.insertBefore(b,btns.firstChild);
+      }
+    }else if(old){ old.remove(); }
+    var msg=el.querySelector("#vxaOffMsg");
+    if(msg)msg.textContent=isAdminStaff()
+      ? "Room OFF hai. Turn On Room dabao, tabhi baaki log join kar payenge."
+      : "Owner ya admin room me nahi hai. Room tabhi on hoga jab owner ya admin room me aaye.";
+  }
+  function roomIsOff(){ return !!powerOff; }
+
+  /* ================= join guard ================= */
+  try{
+    var prevJoin=window.joinSeat;
+    if(typeof prevJoin==="function"){
+      window.joinSeat=function(n){
+        n=parseInt(n,10); if(!n)return;
+        if(roomIsOff()){ try{toast("Room OFF hai — abhi join nahi kar sakte.");}catch(_){} return; }
+        if(effectiveSeatLocked(n)){
+          try{ toast(isAdminStaff()?"Seat locked hai — pehle unlock karo.":"Seat locked hai — owner/admin unlock karega tab hi join hoga."); }catch(_){}
+          return;
+        }
+        return prevJoin.apply(this,arguments);
+      };
+    }
+  }catch(_){}
+
+  /* ================= seat menu: unlock/lock (owner/admin only), locked seat par join nahi ================= */
+  try{
+    var prevSM=window.seatMenu;
+    window.seatMenu=function(n){
+      n=parseInt(n,10); if(!n)return;
+      try{
+        if(effectiveSeatLocked(n)){
+          var body=panel("Seat "+n);
+          if(isAdminStaff()){
+            action(body,"🔓 Unlock seat",function(){ vUnlockSeat(n); closePanel(); },"big-blue");
+            note(body,"🔒 Seat locked hai. Unlock karne ke baad hi koi join kar sakta hai.");
+          }else{
+            note(body,"🔒 Seat locked hai. Owner/admin unlock karega tab hi join ho payega.");
+          }
+          return;
+        }
+      }catch(_){}
+      if(typeof prevSM==="function")prevSM(n);
+      try{
+        var empty=!(seatStates&&seatStates[n]);
+        if(isAdminStaff()&&empty){
+          var pb=document.getElementById("panelBody");
+          if(pb&&!pb.querySelector(".vxa-lockbtn")){
+            var b=action(pb,"🔒 Lock seat",function(){ vLockSeat(n); closePanel(); });
+            if(b)b.classList.add("vxa-lockbtn");
+          }
+        }
+      }catch(_){}
+    };
+  }catch(_){}
+
+  /* ================= seats paint (lock/mic icon har mode me sahi) ================= */
+  function paintSeats(){
+    var area=document.getElementById("seatsArea"); if(!area)return;
+    var seats=area.querySelectorAll(".seat");
+    for(var i=0;i<seats.length;i++){
+      var n=i+1, av=seats[i].querySelector(".avatar"); if(!av)continue;
+      if(seatStates&&seatStates[n]){ av.classList.remove("locked"); continue; }
+      if(effectiveSeatLocked(n)){
+        av.classList.add("locked");
+        var u1=av.querySelector("use");
+        if(!u1||u1.getAttribute("href")!=="#lock")av.innerHTML='<svg><use href="#lock"/></svg>';
+      }else{
+        av.classList.remove("locked");
+        var u2=av.querySelector("use");
+        if(!u2||u2.getAttribute("href")!=="#mic")av.innerHTML='<svg><use href="#mic"/></svg>';
+      }
+    }
+  }
+  try{
+    var prevRS=window.renderSeats;
+    if(typeof prevRS==="function"){
+      window.renderSeats=function(){
+        var r=prevRS.apply(this,arguments);
+        try{ paintSeats(); }catch(_){}
+        try{ upRoomPowerUI(); }catch(_){}
+        return r;
+      };
+    }
+  }catch(_){}
+
+  /* expose */
+  try{
+    window.vxaSeatLocked=effectiveSeatLocked;
+    window.vxaRoomIsOff=roomIsOff;
+    window.vxaIsAdminStaff=isAdminStaff;
+  }catch(_){}
+
+  /* start */
+  setTimeout(powerTick,900);
+  setInterval(powerTick,2500);
+  try{ renderSeats(); }catch(_){}
+})();
+                                              </script> 
 </body>
 </html>
