@@ -218,8 +218,12 @@ button{color:inherit;cursor:pointer}
 .icon{background:none;border:0;width:32px;height:36px;display:grid;place-items:center;flex-shrink:0}
 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .line{display:flex;justify-content:space-between;gap:10px;padding:2px 12px 10px;font-size:10px;color:#f0deef;align-items:center}
-.livecount{display:flex;align-items:center;gap:5px;color:#7ee7a0;font-size:14px;font-weight:700;cursor:pointer;background:none;border:0;padding:0}
-.livecount svg{width:16px;height:16px;stroke:#7ee7a0}
+.livecount{display:flex;align-items:center;gap:6px;color:#ffd166;font-size:13px;font-weight:800;cursor:pointer;background:none;border:0;padding:0}
+.liveavs{display:flex;align-items:center}
+.liveav{width:24px;height:24px;border-radius:50%;border:1.5px solid #1b1b22;overflow:hidden;background:#34343f;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;margin-left:-8px;flex:0 0 auto}
+.liveav:first-child{margin-left:0}
+.liveav img{width:100%;height:100%;object-fit:cover;display:block}
+.livecnt{min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;background:#ffffff2e;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
 .vstage{padding:0 8px 6px}
 .vframe{position:relative;background:#000;border-radius:12px;height:34vh;min-height:190px;max-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;overflow:hidden}
 .vframe.has-video{height:34vh}
@@ -1125,7 +1129,7 @@ svg{stroke-width:1.9}
 <button type="button" class="icon" id="powerBtn" aria-label="Exit or minimize"><svg><use href="#power"/></svg></button>
 </header>
 <nav class="room-menu" id="roomMenu" hidden aria-label="Room menu"></nav>
-<div class="line"><span id="modeLabel">Normal · 20 Seats</span><button type="button" class="livecount" id="liveCountBtn"><svg><use href="#users"/></svg><span id="liveCount">1 online</span></button></div>
+<div class="line"><span id="modeLabel">Normal · 20 Seats</span><button type="button" class="livecount" id="liveCountBtn"><span class="liveavs" id="liveAvs"></span><span id="liveCount" class="livecnt">1</span></button></div>
 <section class="vstage" id="vStage" hidden>
   <div class="vframe" id="vFrame">
     <button type="button" class="vplay" id="vPlay" aria-label="Play video">▶</button>
@@ -2336,11 +2340,48 @@ function applyRoom(){
   if(roomData.dp){photo.innerHTML='<img src="'+roomData.dp+'" alt="Room DP">'}else{photo.textContent="♫"}
   updateLiveCount();
 }
+function onlineRank(p, ownerUid){
+  var uid=String((p&&p.uid)||"");
+  var myId=String(MY_ID||"");
+  var myPub=String((typeof MY_PUBLIC_ID!=="undefined"&&MY_PUBLIC_ID)||"");
+  if(uid && (uid===myId || (myPub && uid===myPub))) return -1;
+  var role=String((p&&p.role)||"").toLowerCase();
+  if((ownerUid && uid===ownerUid) || role==="owner") return 0;
+  if(role==="admin" || (roomData.admins||[]).map(String).indexOf(uid)>=0) return 1;
+  if(role==="manager") return 2;
+  if(role==="official") return 3;
+  return 4;
+}
+function sortOnline(list){
+  var ownerUid=roomOwner?String(roomOwner.uid||""):"";
+  return (list||[]).slice().sort(function(a,b){
+    var ra=onlineRank(a,ownerUid), rb=onlineRank(b,ownerUid);
+    if(ra!==rb) return ra-rb;
+    var va=Number((a&&(a.vip_level||(a.vip?1:0)))||0), vb=Number((b&&(b.vip_level||(b.vip?1:0)))||0);
+    if(va!==vb) return vb-va;
+    var la=Number((a&&(a.active_level||a.level||(a.levels&&a.levels.profile)))||0), lb=Number((b&&(b.active_level||b.level||(b.levels&&b.levels.profile)))||0);
+    return lb-la;
+  });
+}
 function updateLiveCount(){
   let live=0;
   try{live=window.VOXA_RT?VOXA_RT.presenceCount():0}catch(_){live=0}
-  const count=live>0?live:Object.keys(seatStates).length+(mySeatNumber?0:1);
-  E("liveCount").textContent=count+" online";
+  let list=[];
+  try{list=sortOnline(onlineMemberList())}catch(_){list=[]}
+  const count=live>0?live:Math.max(list.length, Object.keys(seatStates).length+(mySeatNumber?0:1));
+  const lc=E("liveCount"); if(lc)lc.textContent=String(count);
+  const box=E("liveAvs");
+  if(box){
+    box.replaceChildren();
+    list.slice(0,5).forEach(p=>{
+      const a=document.createElement("span");a.className="liveav";
+      const pic=bestPhoto(p)||p.photo||p.profile_photo||p.pic||"";
+      const nm=String(p.nickname||p.name||"U");
+      if(pic)a.innerHTML='<img src="'+String(pic).replace(/"/g,"")+'" alt="">';
+      else a.textContent=(nm.charAt(0)||"U").toUpperCase();
+      box.append(a);
+    });
+  }
 }
 /* ===== dusre device se aayi changes apply karo ===== */
 let chatShown=[];
