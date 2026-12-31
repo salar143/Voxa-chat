@@ -1745,7 +1745,7 @@ async function openRoomInfoSheet(tab){
       +'<div class="rs-body" id="rsBody"></div>'
       +'<div class="rs-foot"><button type="button" class="rs-follow" id="rsFollow"></button></div>';
     E("app").append(sheet);
-    sheet.querySelector("#rsClose").onclick=()=>sheet.remove();
+    sheet.querySelector("#rsClose").onclick=vxaCloseRoomSheet;
     sheet.querySelector("#rsFollow").onclick=toggleFollowRoom;
   }
   sheet.dataset.tab=tab||"followers";
@@ -2468,6 +2468,7 @@ async function openOnlineSheet(){
   if(inp)inp.addEventListener("input",e=>paint(e.target.value));
 }
 E("liveCountBtn").onclick=openOnlineSheet;
+  function vxaCloseRoomSheet(){ const s=document.getElementById("roomSheet"); if(s)s.remove(); }
 E("roomPhoto").onclick=()=>openRoomInfoSheet("followers");
 E("roomInfoTap").onclick=()=>openRoomInfoSheet("followers");
 const voiceChannel=(window.VOXA_RT?VOXA_RT.broadcast("voxa_voice_"+roomID):new BroadcastChannel("voxa_voice_"+roomID));
@@ -4611,10 +4612,10 @@ E("restoreBtn").onclick=()=>{E("app").hidden=false;E("restoreBtn").hidden=true};
 E("shareBtn").onclick=async()=>{try{if(navigator.share){await navigator.share({title:roomData.name,url:location.href})}else if(navigator.clipboard){await navigator.clipboard.writeText(location.href);toast("Room link copied.")}else{prompt("Copy room link:",location.href)}}catch(e){if(e.name!=="AbortError")toast("Unable to share.")}};
 // room name tap → room profile page
 E("roomTitle").style.cursor="pointer";
-E("roomTitle").onclick=function(){
-  try{
-    location.href="room-profile.html?id="+encodeURIComponent(String(roomID));
-  }catch(_){ toast("Room profile open nahi hui."); }
+E("roomTitle").title="Room info";
+E("roomTitle").onclick=function(ev){
+  if(ev)ev.stopPropagation();
+  openRoomInfoSheet("followers");
 };
 E("inboxBtn").onclick=function(){try{vxaOpenInbox()}catch(_){}};
 function setComposer(on){
@@ -6054,6 +6055,11 @@ function vxaInitUnread(){
 }
 
 window.addEventListener("popstate", function(){
+  if(document.getElementById("roomSheet")){
+    vxaCloseRoomSheet();
+    try{ history.pushState({voxaRoom:true}, "", location.href); }catch(_){}
+    return;
+  }
     if(_vxaInboxOpen){
     vxaCloseInbox();
     try{ history.pushState({voxaRoom:true}, "", location.href); }catch(_){}
