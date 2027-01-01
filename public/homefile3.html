@@ -44,16 +44,14 @@ button{font:inherit}
 .stage-slot:nth-of-type(3){left:55%;top:18%;margin-left:-55px}
 .stage-slot:nth-of-type(4){left:23%;top:66%}
 .stage-slot:nth-of-type(5){left:67%;top:61%;margin-left:-65px}
-.id-bubble{display:flex;align-items:center;gap:8px;max-width:180px;padding:6px 10px 6px 6px;border:1px solid #ffffff38;border-radius:30px;background:#171324cf;box-shadow:0 8px 24px #10091863;backdrop-filter:blur(8px);animation:memberFloat 3.5s ease-in-out infinite}
+.id-bubble{display:flex;flex-direction:column;align-items:center;gap:5px;width:82px;padding:0;border:0;background:none;text-align:center;animation:memberFloat 3.5s ease-in-out infinite}
 .stage-slot:nth-of-type(3) .id-bubble{animation-delay:-1.2s}
 .stage-slot:nth-of-type(4) .id-bubble{animation-delay:-2.1s}
 .stage-slot:nth-of-type(5) .id-bubble{animation-delay:-.7s}
-.id-photo{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #ffffff52;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#8146aa,#e65c94);font-size:12px;font-weight:800}
+.id-photo{width:62px;height:62px;flex:0 0 62px;display:grid;place-items:center;border:2px solid #ffffffa6;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#8146aa,#e65c94);font-size:17px;font-weight:800;box-shadow:0 6px 18px #10091863}
 .id-photo img{width:100%;height:100%;object-fit:cover}
-.id-copy{min-width:0;display:flex;flex-direction:column;line-height:1.2}
-.id-name{max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:800;color:#fff}
-.id-number{max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;color:#e6c8ff;font-size:9px}
-.id-room{max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;color:#c4b8d1;font-size:8px}
+.id-copy{min-width:0;max-width:82px;line-height:1.2}
+.id-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:800;color:#fff;text-shadow:0 2px 6px #100918}
 .stage-empty{position:absolute;top:50%;left:50%;width:max-content;max-width:92%;transform:translate(-50%,-50%);color:#f2dce9;font-size:12px;text-align:center}
 .rooms-message{width:100%;border:1px dashed #ffffff24;border-radius:15px;padding:14px;color:var(--muted);font-size:12px;text-align:center}
 @keyframes memberFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
@@ -257,7 +255,7 @@ function createStageBubble(person) {
   const link = document.createElement('a');
   link.className = 'id-bubble';
   link.href = `blind-date-room.html?id=${encodeURIComponent(person.roomId)}`;
-  link.setAttribute('aria-label', `Enter ${person.roomName}; user ID ${person.uid}`);
+  link.setAttribute('aria-label', `${person.name || 'VoxaChat member'}; enter ${person.roomName}`);
   link.title = `Enter ${person.roomName}`;
   const photo = document.createElement('span');
   photo.className = 'id-photo';
@@ -276,13 +274,7 @@ function createStageBubble(person) {
   const name = document.createElement('span');
   name.className = 'id-name';
   name.textContent = person.name || 'VoxaChat member';
-  const uid = document.createElement('span');
-  uid.className = 'id-number';
-  uid.textContent = `ID: ${person.uid}`;
-  const roomName = document.createElement('span');
-  roomName.className = 'id-room';
-  roomName.textContent = `Room: ${person.roomName}`;
-  copy.append(name, uid, roomName);
+  copy.append(name);
   link.append(photo, copy);
   return link;
 }
