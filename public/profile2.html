@@ -701,7 +701,9 @@ body[data-theme="light"] .theme-option.active{background:linear-gradient(135deg,
 </div>
 
 <script>
-const sb=supabase.createClient('https://mblcbygpqbogmtzacbtz.supabase.co','sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV');
+const sb=supabase.createClient('https://mblcbygpqbogmtzacbtz.supabase.co','sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV',{
+ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+});
 let me=null,profileUser=null,isOwner=true,isPlatformOwner=false,curType='active';
 let followBusy=false,followStatusKnown=false,isFollowing=false;
 

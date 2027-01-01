@@ -1131,7 +1131,10 @@ E("googleBtn").onclick = async () => {
     const { error } = await sb.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: CALLBACK_URL
+        redirectTo: CALLBACK_URL,
+        queryParams: {
+          prompt: "select_account"
+        }
       }
     });
 

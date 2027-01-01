@@ -186,7 +186,8 @@ button{font:inherit}
 <script>
 const sb = window.supabase.createClient(
   'https://mblcbygpqbogmtzacbtz.supabase.co',
-  'sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV'
+  'sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV',
+  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
 );
 const state = {
   user: null,
