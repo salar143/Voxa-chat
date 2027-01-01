@@ -1,390 +1,460 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Voxa Chat - Home</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171324">
+<title>VoxaChat — Home</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
-body{min-height:100vh;background:linear-gradient(160deg,#0a0a12,#1a0b2e 55%,#000);color:#fff;padding:14px;padding-bottom:110px;position:relative;overflow-x:hidden}
-.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.heart{position:absolute;font-size:56px;opacity:.75;animation:float 4s linear infinite;filter:drop-shadow(0 0 18px rgba(168,85,247,.9))}
-.spark{position:absolute;width:5px;height:5px;border-radius:50%;opacity:.8;animation:twinkle 1.8s infinite;box-shadow:0 0 10px currentColor}
-@keyframes float{0%{transform:translateY(110vh) scale(.9) rotate(0deg);opacity:0}10%{opacity:.85}90%{opacity:.6}100%{transform:translateY(-180px) scale(1.4) rotate(30deg);opacity:0}}
-@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.4)}}
-.wrap{max-width:480px;margin:0 auto;position:relative;z-index:2}
-.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.logo{font-size:24px;font-weight:900;background:linear-gradient(90deg,#f87171,#fbbf24,#34d399,#60a5fa,#c084fc,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.head-right{display:flex;gap:10px;align-items:center}
-.bell{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(168,85,247,.5);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;position:relative}
-.bell .badge{position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:9px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 8px rgba(239,68,68,.9)}
-.chest{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#78350f,#fbbf24,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;box-shadow:0 0 18px rgba(251,191,36,.8);border:2px solid rgba(251,191,36,.9);position:relative;animation:glow 2s infinite}
-@keyframes glow{0%,100%{box-shadow:0 0 12px rgba(251,191,36,.6)}50%{box-shadow:0 0 24px rgba(251,191,36,1)}}
-.overlay{display:none;position:fixed;inset:0;background:rgba(10,10,18,.97);z-index:100;padding:20px;overflow-y:auto}
-.overlay.open{display:block}
-.overlay .ohead{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.overlay .back{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(168,85,247,.5);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
-.overlay h1{font-size:20px;font-weight:900;background:linear-gradient(90deg,#c084fc,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.overlay .sub{font-size:11px;color:#9ca3af;margin-bottom:16px}
-.notif-item{background:rgba(255,255,255,.06);border:1px solid rgba(168,85,247,.35);border-radius:16px;padding:14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;cursor:pointer}
-.notif-item .ni{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
-.notif-item .nt{flex:1}
-.notif-item .nt b{font-size:13px;display:block}
-.notif-item .nt span{font-size:11px;color:#9ca3af}
-.notif-item .ntag{font-size:9px;padding:4px 8px;border-radius:10px;font-weight:700;flex-shrink:0}
-.diamonds{background:rgba(255,255,255,.06);backdrop-filter:blur(12px);border:1px solid rgba(168,85,247,.4);border-radius:16px;padding:14px;text-align:center;margin-bottom:18px}
-.diamonds b{font-size:22px;color:#22d3ee}
-.diamonds span{font-size:11px;color:#9ca3af;display:block;margin-top:4px}
-.task{background:rgba(255,255,255,.06);backdrop-filter:blur(12px);border:1px solid rgba(168,85,247,.35);border-radius:16px;padding:14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;cursor:pointer}
-.task .ti{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
-.task .tt{flex:1}
-.task .tt b{font-size:13px;display:block}
-.task .tt span{font-size:11px;color:#9ca3af}
-.task .reward{font-size:12px;font-weight:800;color:#22d3ee;padding:6px 10px;border-radius:10px;background:rgba(34,211,238,.15);border:1px solid rgba(34,211,238,.4);flex-shrink:0}
-.task.done{opacity:.5}
-.task.done .reward{background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.4);color:#22c55e}
-.avatars{display:flex;gap:10px;margin-bottom:16px}
-.av{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid;position:relative;animation:pulse 1.2s infinite}
-.av1{background:linear-gradient(135deg,#7c3aed,#3b82f6);border-color:#60a5fa}
-.av2{background:linear-gradient(135deg,#ec4899,#f97316);border-color:#fb923c}
-.av3{background:linear-gradient(135deg,#22c55e,#14b8a6);border-color:#2dd4bf}
-.av4{background:linear-gradient(135deg,#facc15,#f97316);border-color:#fde047}
-.av5{background:linear-gradient(135deg,#a855f7,#ec4899);border-color:#f472b6}
-.av::after{content:'💗';position:absolute;bottom:-5px;right:-5px;font-size:13px;animation:pulse .8s infinite}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
-.matchbar{background:rgba(255,255,255,.07);backdrop-filter:blur(14px);border-radius:20px;padding:20px 16px;text-align:center;margin-bottom:16px;box-shadow:0 0 28px rgba(168,85,247,.4);position:relative}
-.matchbar::before{content:'';position:absolute;inset:-2px;border-radius:22px;background:linear-gradient(90deg,#ec4899,#f59e0b,#22c55e,#3b82f6,#a855f7);z-index:-1;filter:blur(6px);opacity:.7}
-.matchbar h2{font-size:21px;font-weight:900;background:linear-gradient(90deg,#f472b6,#fbbf24,#34d399,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hearts{margin-top:8px;font-size:13px;color:#ec4899;font-weight:800}
-.hearts .h{display:inline-block;animation:pulse .7s infinite}
-.rooms{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
-.room{border-radius:20px;padding:18px 14px;cursor:pointer;border:2px solid rgba(255,255,255,.3);position:relative;overflow:hidden;transition:transform .2s}
-.room:active{transform:scale(.96)}
-.room.big{grid-column:1/3;text-align:center;padding:24px 16px;background:linear-gradient(135deg,#7c3aed,#ec4899 50%,#f97316)}
-.room.big .ic{font-size:56px;display:block;margin-bottom:10px}
-.room b{font-size:15px}
-.room.small1{background:linear-gradient(135deg,#0ea5e9,#22c55e);min-height:140px;display:flex;flex-direction:column;justify-content:flex-end}
-.room.small2{background:linear-gradient(135deg,#f59e0b,#ef4444);min-height:140px;display:flex;flex-direction:column;justify-content:flex-end}
-.room .ic{font-size:38px;display:block;margin-bottom:10px}
-.room small{font-size:10px;color:rgba(255,255,255,.85);display:block;margin-top:4px}
-.sec-title{font-size:17px;font-weight:900;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
-.sec-title .bar{width:5px;height:20px;border-radius:3px;background:linear-gradient(180deg,#ec4899,#a855f7)}
-.posts{display:flex;flex-direction:column;gap:14px;margin-bottom:26px}
-.post{background:rgba(255,255,255,.06);backdrop-filter:blur(12px);border:1px solid rgba(168,85,247,.35);border-radius:18px;overflow:hidden;cursor:pointer}
-.post .ph{display:flex;align-items:center;gap:10px;padding:12px 14px}
-.post .pa{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
-.post .pt{flex:1}
-.post .pt b{font-size:13px;display:block}
-.post .pt span{font-size:10px;color:#9ca3af}
-.post .pbody{padding:0 14px 12px;font-size:13px;line-height:1.5;color:#e5e7eb}
-.post .pimg{height:150px;display:flex;align-items:center;justify-content:center;font-size:60px}
-.post .pfoot{display:flex;justify-content:space-around;padding:10px 14px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;color:#d8b4fe}
-.events{display:flex;flex-direction:column;gap:10px;margin-bottom:26px}
-.event{background:rgba(255,255,255,.06);backdrop-filter:blur(12px);border:1px solid rgba(168,85,247,.4);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;cursor:pointer}
-.event .ei{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
-.event .et{flex:1}
-.event .et b{font-size:13px;display:block}
-.event .et span{font-size:11px;color:#d8b4fe}
-.event .etag{font-size:10px;padding:4px 8px;border-radius:10px;font-weight:700}
-.games{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:26px}
-.game{border-radius:18px;padding:16px 12px;cursor:pointer;border:2px solid rgba(255,255,255,.3);position:relative;overflow:hidden;min-height:130px;display:flex;flex-direction:column;justify-content:flex-end}
-.game .gi{font-size:34px;display:block;margin-bottom:8px}
-.game b{font-size:13px}
-.game small{font-size:9px;color:rgba(255,255,255,.85);display:block;margin-top:3px}
-.game .players{position:absolute;top:10px;right:10px;font-size:9px;background:rgba(0,0,0,.4);padding:3px 7px;border-radius:8px;font-weight:700}
-.ludo{background:linear-gradient(135deg,#dc2626,#f59e0b)}
-.ludo .board{position:absolute;top:12px;left:12px;width:56px;height:56px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}
-.ludo .board div{border-radius:6px}
-.ludo .b1{background:#ef4444}.ludo .b2{background:#22c55e}.ludo .b3{background:#3b82f6}.ludo .b4{background:#facc15}
-.carrom{background:linear-gradient(135deg,#0d9488,#22d3ee)}
-.snake{background:linear-gradient(135deg,#16a34a,#84cc16)}
-.teenpatti{background:linear-gradient(135deg,#7c2d12,#f59e0b)}
-.chess{background:linear-gradient(135deg,#334155,#94a3b8)}
-.bingo{background:linear-gradient(135deg,#a855f7,#ec4899)}
-.domino{background:linear-gradient(135deg,#1d4ed8,#60a5fa)}
-.quick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:26px}
-.qitem{border-radius:18px;padding:16px 10px;text-align:center;cursor:pointer;border:2px solid rgba(255,255,255,.3)}
-.q1{background:linear-gradient(135deg,#8b5cf6,#3b82f6)}
-.q2{background:linear-gradient(135deg,#10b981,#22d3ee)}
-.q3{background:linear-gradient(135deg,#f43f5e,#f97316)}
-.q4{background:linear-gradient(135deg,#facc15,#f43f5e)}
-.qitem .qi{font-size:30px;display:block;margin-bottom:6px}
-.qitem span{font-size:11px;color:#fff;font-weight:700}
-.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,10,18,.85);backdrop-filter:blur(16px);border-top:1px solid rgba(168,85,247,.4);display:flex;justify-content:space-around;padding:12px 0;z-index:10}
-.nav button{background:none;border:0;color:#9ca3af;font-size:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
-.nav button.active{color:#c084fc}
-.nav .ic{font-size:22px}
+:root{color-scheme:dark;--bg:#11101b;--panel:#1c1929;--panel2:#241c32;--muted:#aaa3b5;--pink:#ff86a8;--purple:#a678ff;--line:#ffffff17}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0,#492746 0,transparent 32%),radial-gradient(ellipse at 4% 32%,#251d45 0,transparent 31%),var(--bg);color:#fff;font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 calc(92px + env(safe-area-inset-bottom))}
+button,a{-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.page{width:min(100%,680px);margin:0 auto;padding:18px 18px 28px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:850;letter-spacing:.65px}
+.brand-mark{width:37px;height:37px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#ff987b,#e94f9c 58%,#8369ff);box-shadow:0 8px 22px #e94f9c45}
+.brand-mark svg{width:22px;height:22px}
+.head-actions{display:flex;align-items:center;gap:9px}
+.wallet{display:flex;align-items:center;gap:6px;padding:9px 12px;border-radius:15px;border:1px solid #ffd78c45;background:#302333;color:#ffe2a6;font-size:12px;font-weight:800}
+.profile-link{width:42px;height:42px;display:grid;place-items:center;border-radius:15px;background:#282336;border:1px solid var(--line);overflow:hidden;color:#cfc6de}
+.profile-link img{width:100%;height:100%;object-fit:cover}
+.hello{margin:24px 0 2px;color:#b4aabd;font-size:13px}
+.headline{font-size:28px;line-height:1.16;letter-spacing:-.6px;margin:0 0 16px;font-weight:830}
+.headline span{color:#ff9ab1}
+.hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffffff1c;border-radius:25px;padding:21px;background:linear-gradient(115deg,#713150,#562a65 54%,#3d3477);box-shadow:0 16px 35px #0004}
+.hero:before,.hero:after{content:"";position:absolute;border:1px solid #ffffff19;border-radius:50%;z-index:-1}
+.hero:before{width:175px;height:175px;right:-76px;top:-102px;box-shadow:0 0 0 18px #ffffff09,0 0 0 38px #ffffff07}
+.hero:after{width:82px;height:82px;right:45px;bottom:-54px;background:#ffffff08}
+.eyebrow{color:#f4c1d4;text-transform:uppercase;letter-spacing:1.2px;font-size:10px;font-weight:800}
+.hero h2{font-size:24px;line-height:1.18;max-width:300px;margin:8px 0 7px;letter-spacing:-.35px}
+.hero p{max-width:330px;color:#f2dce9;font-size:13px;margin:0 0 16px}
+.primary-link{display:inline-flex;align-items:center;gap:9px;background:#fff;color:#3c2442;border:0;border-radius:13px;padding:11px 15px;font-size:13px;font-weight:800}
+.members-head,.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:23px 1px 12px}
+.members-head h2,.section-head h2{font-size:17px;letter-spacing:-.2px;margin:0}
+.text-link{font-size:12px;font-weight:750;color:#f39ab6}
+.member-list{display:flex;gap:13px;overflow-x:auto;padding:2px 1px 6px;scrollbar-width:none}
+.member-list::-webkit-scrollbar{display:none}
+.member{width:70px;flex:0 0 70px;text-align:center}
+.member-photo{width:60px;height:60px;margin:0 auto 7px;border-radius:22px;overflow:hidden;display:grid;place-items:center;border:1px solid #ffffff28;background:linear-gradient(145deg,#433157,#25243b);font-size:18px;font-weight:800;color:#f2d7ed}
+.member-photo img{width:100%;height:100%;object-fit:cover}
+.member-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#e7e0ec}
+.member-empty,.rooms-message{width:100%;border:1px dashed #ffffff24;border-radius:15px;padding:14px;color:var(--muted);font-size:12px;text-align:center}
+.feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.feature{position:relative;min-height:114px;border:1px solid #ffffff1a;border-radius:19px;padding:16px 13px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.feature:after{content:"";position:absolute;width:95px;height:95px;border-radius:50%;right:-25px;bottom:-36px;background:#ffffff17}
+.feature.primary{grid-row:span 2;min-height:239px;background:linear-gradient(145deg,#ff9a05,#ff7114)}
+.feature.blind{background:linear-gradient(140deg,#7956ff,#d52fb4)}
+.feature.truth{background:linear-gradient(140deg,#974fe7,#582ee0)}
+.feature-copy{position:relative;z-index:1}
+.feature-label{font-size:16px;font-weight:850;line-height:1.2}
+.feature-note{font-size:10px;color:#ffffffd6;margin-top:5px}
+.feature-icon{position:absolute;right:12px;bottom:10px;font-size:42px;line-height:1;filter:drop-shadow(0 5px 7px #0003)}
+.feature.primary .feature-icon{right:14px;bottom:13px;font-size:64px}
+.feature-arrow{position:absolute;left:13px;bottom:13px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#ffffff38;font-size:19px;z-index:1}
+.quick-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:15px}
+.quick-link{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;color:#c2bace;font-size:10px;text-align:center}
+.quick-icon{width:58px;aspect-ratio:1;border-radius:17px;display:grid;place-items:center;font-size:27px;border:1px solid #ffffff1a;box-shadow:0 7px 18px #0003}
+.quick-link:nth-child(1) .quick-icon{background:linear-gradient(145deg,#13bdd2,#1764d6)}
+.quick-link:nth-child(2) .quick-icon{background:linear-gradient(145deg,#f6aa19,#e75525)}
+.quick-link:nth-child(3) .quick-icon{background:linear-gradient(145deg,#ef487f,#893ddb)}
+.quick-link:nth-child(4) .quick-icon{background:linear-gradient(145deg,#13b99d,#167bcc)}
+.rooms-section{margin-top:28px}
+.room-tabs{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 13px;padding:2px 2px 9px}
+.room-tabs::-webkit-scrollbar{display:none}
+.room-tab{position:relative;flex:0 0 auto;padding:5px 0;border:0;background:none;color:#aaa3b5;font-size:13px;font-weight:650;white-space:nowrap}
+.room-tab.active{color:#fff;font-size:14px;font-weight:850}
+.room-tab.active:after{content:"";position:absolute;width:34px;height:4px;border-radius:5px;background:#9a61ff;bottom:-6px;left:50%;transform:translateX(-50%)}
+.room-list{display:flex;flex-direction:column;gap:10px}
+.room-card{display:flex;align-items:center;gap:12px;padding:11px;border:1px solid #ffffff12;border-radius:17px;background:#1d1a29}
+.room-thumb{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;overflow:hidden;border-radius:15px;background:linear-gradient(145deg,#7847b6,#cc4f91);font-size:24px}
+.room-thumb img{width:100%;height:100%;object-fit:cover}
+.room-info{flex:1;min-width:0}
+.room-name{font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-type{display:inline-block;margin-top:5px;border-radius:7px;background:#ffffff12;color:#d4b8ff;padding:3px 7px;font-size:10px;font-weight:750}
+.room-go{color:#c7bbd4;font-size:21px;padding:0 4px}
+.error-text{color:#ffabb3}
+.bottom-nav{position:fixed;z-index:10;left:0;right:0;bottom:0;padding:10px 5px calc(13px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);background:#171421ed;border-top:1px solid #ffffff1c;box-shadow:0 -8px 25px #0004;backdrop-filter:blur(16px)}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:#9992a5;font-size:10px;font-weight:650}
+.nav-item.active{color:#c295ff}
+.nav-item svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.status-line{min-height:17px;margin-top:9px;color:#a8a1b3;font-size:11px}
+@media(min-width:560px){.page{padding-left:24px;padding-right:24px}.feature-grid{gap:14px}.feature{min-height:125px}.feature.primary{min-height:264px}.member-list{gap:17px}.room-card{padding:13px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
+<main class="page">
+  <header class="topbar">
+    <a class="brand" href="homefile3.html" aria-label="VoxaChat home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.8 3.2c-.5.3-1.2 0-1.2-.6V16A2.5 2.5 0 0 1 4 13.5z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span>VOXACHAT</span>
+    </a>
+    <div class="head-actions">
+      <a class="wallet" href="profile2.html" aria-label="Open wallet"><span>💎</span><span id="walletAmount">—</span></a>
+      <a class="profile-link" href="profile2.html" id="profileLink" aria-label="Open profile"><span id="profileFallback">V</span></a>
+    </div>
+  </header>
 
-<div class="bg">
- <span class="heart" style="left:5%;animation-duration:4s;color:#a855f7">💜</span>
- <span class="heart" style="left:15%;animation-duration:4.6s;color:#6b21a8">💜</span>
- <span class="heart" style="left:25%;animation-duration:4.5s;color:#ec4899">💗</span>
- <span class="heart" style="left:35%;animation-duration:4.8s;color:#c084fc">💜</span>
- <span class="heart" style="left:45%;animation-duration:3.5s;color:#a855f7">💜</span>
- <span class="heart" style="left:55%;animation-duration:4.4s;color:#f472b6">💗</span>
- <span class="heart" style="left:65%;animation-duration:4.2s;color:#ec4899">💗</span>
- <span class="heart" style="left:75%;animation-duration:4.9s;color:#7e22ce">💜</span>
- <span class="heart" style="left:85%;animation-duration:4s;color:#a855f7">💜</span>
- <span class="spark" style="left:15%;top:20%;color:#f472b6"></span>
- <span class="spark" style="left:40%;top:35%;color:#fbbf24;animation-delay:.5s"></span>
- <span class="spark" style="left:65%;top:15%;color:#34d399;animation-delay:1s"></span>
- <span class="spark" style="left:85%;top:40%;color:#60a5fa;animation-delay:1.5s"></span>
-</div>
+  <p class="hello" id="welcomeLine">Welcome to VoxaChat</p>
+  <h1 class="headline">Your people.<br><span>Your kind of fun.</span></h1>
 
-<!-- Notifications Overlay -->
-<div class="overlay" id="notifOverlay">
- <div class="ohead">
-  <div class="back" onclick="closeOverlay('notifOverlay')">←</div>
-  <div>
-   <h1>🔔 Notifications</h1>
-   <div class="sub">All your likes, comments, follows & more</div>
-  </div>
- </div>
- <div id="notifList"></div>
-</div>
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="eyebrow">VoxaChat community</div>
+    <h2 id="heroTitle">Good conversations start here.</h2>
+    <p>Join a voice room, discover new people, and chat your way.</p>
+    <a class="primary-link" href="party.html">Explore voice rooms <span aria-hidden="true">→</span></a>
+  </section>
 
-<!-- Tasks Overlay -->
-<div class="overlay" id="taskOverlay">
- <div class="ohead">
-  <div class="back" onclick="closeOverlay('taskOverlay')">←</div>
-  <div>
-   <h1>🎁 Daily Tasks</h1>
-   <div class="sub">Complete tasks & earn diamonds 💎</div>
-  </div>
- </div>
- <div class="diamonds">
-  <b>💎 <span id="diamondCount">0</span></b>
-  <span>Your Diamonds</span>
- </div>
- <div id="taskList"></div>
-</div>
+  <section aria-labelledby="membersTitle">
+    <div class="members-head">
+      <h2 id="membersTitle">People on VoxaChat</h2>
+      <a class="text-link" href="inbox.html">Open chat →</a>
+    </div>
+    <div class="member-list" id="memberList" aria-live="polite"><div class="member-empty">Loading VoxaChat members…</div></div>
+  </section>
 
-<div class="wrap">
- <div class="head">
-  <div class="logo">Voxa Chat 💯</div>
-  <div class="head-right">
-   <div class="bell" onclick="openOverlay('notifOverlay')">🔔<span class="badge" id="notifCount">3</span></div>
-   <div class="chest" onclick="openOverlay('taskOverlay')">🎁</div>
-  </div>
- </div>
-</div>
+  <section aria-labelledby="featuresTitle">
+    <div class="section-head"><h2 id="featuresTitle">Jump into Voxa</h2></div>
+    <div class="feature-grid">
+      <a class="feature primary" href="party.html">
+        <span class="feature-copy"><span class="feature-label">Voice Party</span><span class="feature-note">Join rooms or create your own</span></span>
+        <span class="feature-icon" aria-hidden="true">🎙️</span><span class="feature-arrow" aria-hidden="true">›</span>
+      </a>
+      <a class="feature blind" href="#rooms" data-room-filter="blind">
+        <span class="feature-copy"><span class="feature-label">Blind Date</span><span class="feature-note">Browse available rooms</span></span>
+        <span class="feature-icon" aria-hidden="true">💌</span>
+      </a>
+      <a class="feature truth" href="party.html?createMode=truth">
+        <span class="feature-copy"><span class="feature-label">Truth &amp; Dare</span><span class="feature-note">Create a themed room</span></span>
+        <span class="feature-icon" aria-hidden="true">🍾</span>
+      </a>
+    </div>
+  </section>
 
-<div class="wrap">
- <div class="avatars">
-  <div class="av av1">👩</div>
-  <div class="av av2">👨</div>
-  <div class="av av3">🧑</div>
-  <div class="av av4">🐱</div>
-  <div class="av av5">🦊</div>
- </div>
+  <nav class="quick-links" aria-label="VoxaChat shortcuts">
+    <a class="quick-link" href="inbox.html"><span class="quick-icon" aria-hidden="true">💬</span><span>Chat</span></a>
+    <a class="quick-link" href="party.html?createMode=carrom"><span class="quick-icon" aria-hidden="true">🎯</span><span>Carrom room</span></a>
+    <a class="quick-link" href="party.html?createMode=video"><span class="quick-icon" aria-hidden="true">📹</span><span>Video room</span></a>
+    <a class="quick-link" href="profile2.html"><span class="quick-icon" aria-hidden="true">👤</span><span>My profile</span></a>
+  </nav>
 
- <div class="matchbar">
-  <h2>Match & Date Now 💯</h2>
-  <div class="hearts"><span class="h">💗</span> 342,500 Hearts Active Now 💯</div>
- </div>
+  <section class="rooms-section" id="rooms" aria-labelledby="roomsTitle">
+    <div class="section-head">
+      <h2 id="roomsTitle">Community rooms</h2>
+      <a class="text-link" href="party.html">See all →</a>
+    </div>
+    <div class="room-tabs" id="roomTabs" role="tablist" aria-label="Filter rooms">
+      <button class="room-tab active" type="button" data-filter="all" role="tab" aria-selected="true">For you</button>
+      <button class="room-tab" type="button" data-filter="recent" role="tab" aria-selected="false">Recently</button>
+      <button class="room-tab" type="button" data-filter="following" role="tab" aria-selected="false">Following</button>
+      <button class="room-tab" type="button" data-filter="mine" role="tab" aria-selected="false">My rooms</button>
+      <button class="room-tab" type="button" data-filter="family" role="tab" aria-selected="false">Family</button>
+      <button class="room-tab" type="button" data-filter="blind" role="tab" aria-selected="false">Blind Date</button>
+    </div>
+    <div class="room-list" id="roomList" aria-live="polite"><div class="rooms-message">Loading rooms…</div></div>
+    <div class="status-line" id="pageStatus" role="status"></div>
+  </section>
+</main>
 
- <div class="rooms">
-  <div class="room big" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="ic">🎙️</span>
-   <b>Voice Party Room 💯</b>
-   <small>Join live voice rooms</small>
-  </div>
-  <div class="room small1" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="ic">💌</span>
-   <b>Blind Date Chat 💯</b>
-   <small>Mystery love letters</small>
-  </div>
-  <div class="room small2" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="ic">🍾</span>
-   <b>Truth & Dare 💯</b>
-   <small>Spin the bottle</small>
-  </div>
- </div>
-
- <div class="sec-title"><span class="bar"></span>Game Rooms 🎮</div>
- <div class="games">
-  <div class="game ludo" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <div class="board"><div class="b1"></div><div class="b2"></div><div class="b3"></div><div class="b4"></div></div>
-   <span class="players">👥 2.4K playing</span>
-   <span class="gi">🎲</span>
-   <b>Ludo Room 💯</b>
-   <small>Classic 4 player Ludo</small>
-  </div>
-  <div class="game carrom" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="players">👥 1.8K playing</span>
-   <span class="gi">🎱</span>
-   <b>Carrom Club 💯</b>
-   <small>Strike & pocket coins</small>
-  </div>
-  <div class="game snake" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="players">👥 950 playing</span>
-   <span class="gi">🐍</span>
-   <b>Snake & Ladder 💯</b>
-   <small>Climb to 100 first</small>
-  </div>
-  <div class="game teenpatti" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="players">👥 3.1K playing</span>
-   <span class="gi">🃏</span>
-   <b>Teen Patti 💯</b>
-   <small>3 cards showdown</small>
-  </div>
-  <div class="game chess" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="players">👥 720 playing</span>
-   <span class="gi">♟️</span>
-   <b>Chess Master 💯</b>
-   <small>Checkmate your rival</small>
-  </div>
-  <div class="game bingo" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="players">👥 1.2K playing</span>
-   <span class="gi">🔔</span>
-   <b>Bingo Blast 💯</b>
-   <small>Mark 5 & shout Bingo</small>
-  </div>
-  <div class="game domino" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="players">👥 640 playing</span>
-   <span class="gi">🁣</span>
-   <b>Domino Duel 💯</b>
-   <small>Match the tiles</small>
-  </div>
-  <div class="game" style="background:linear-gradient(135deg,#8b5cf6,#3b82f6)" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')">
-   <span class="players">👥 2.0K playing</span>
-   <span class="gi">🧠</span>
-   <b>Trivia Quiz 💯</b>
-   <small>Answer & win coins</small>
-  </div>
- </div>
-
- <div class="sec-title"><span class="bar"></span>Events 🎉</div>
- <div class="events">
-  <div class="event" onclick="alert('Event details coming soon!')">
-   <div class="ei" style="background:linear-gradient(135deg,#ec4899,#f97316)">🎤</div>
-   <div class="et"><b>Voice Party Night</b><span>Tonight 8 PM • 2.4K interested</span></div>
-   <div class="etag" style="background:#ec4899">Live</div>
-  </div>
-  <div class="event" onclick="alert('Event details coming soon!')">
-   <div class="ei" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">🎲</div>
-   <div class="et"><b>Ludo Championship</b><span>Tomorrow 7 PM • Win 5000 coins</span></div>
-   <div class="etag" style="background:#f59e0b">Tournament</div>
-  </div>
-  <div class="event" onclick="alert('Event details coming soon!')">
-   <div class="ei" style="background:linear-gradient(135deg,#a855f7,#ec4899)">💘</div>
-   <div class="et"><b>Valentine Voice Match</b><span>This Weekend • Find your match</span></div>
-   <div class="etag" style="background:#a855f7">Special</div>
-  </div>
-  <div class="event" onclick="alert('Event details coming soon!')">
-   <div class="ei" style="background:linear-gradient(135deg,#0ea5e9,#22c55e)">🎱</div>
-   <div class="et"><b>Carrom Masters Cup</b><span>Sunday 6 PM • 1.8K players</span></div>
-   <div class="etag" style="background:#22c55e">Game</div>
-  </div>
- </div>
-
- <div class="sec-title"><span class="bar"></span>Movements 📝</div>
- <div class="posts" id="postsFeed"></div>
-
- <div class="quick">
-  <div class="qitem q1" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')"><span class="qi">💘</span><span>Voice Match 💯</span></div>
-  <div class="qitem q2" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')"><span class="qi">💖</span><span>Love Test 💯</span></div>
-  <div class="qitem q3" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')"><span class="qi">🎡</span><span>Spin & Win 💯</span></div>
-  <div class="qitem q4" onclick="alert('Party Room ban raha hai — jaldi connect hoga!')"><span class="qi">🏆</span><span>Leaderboard 💯</span></div>
- </div>
-</div>
-
-<div class="nav">
- <button class="active" onclick="location.href='homefile3.html'"><span class="ic">🏠</span>Home</button>
- <button onclick="alert('Party Room ban raha hai — jaldi connect hoga!')"><span class="ic">🎉</span>Party Room</button>
- <button onclick="alert('Inbox coming soon!')"><span class="ic">📥</span>Inbox</button>
- <button onclick="location.href='profile2.html'"><span class="ic">👤</span>Profile</button>
-</div>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a class="nav-item active" href="homefile3.html" aria-current="page">
+    <svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home
+  </a>
+  <a class="nav-item" href="party.html">
+    <svg viewBox="0 0 24 24"><path d="M12 3v1M12 20v1M4.22 4.22l.7.7M18.36 18.36l.7.7M1 12h1M22 12h1M4.22 19.78l.7-.7M18.36 5.64l.7-.7"/></svg>Party
+  </a>
+  <a class="nav-item" href="inbox.html">
+    <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chat
+  </a>
+  <a class="nav-item" href="profile2.html">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1"/></svg>Mine
+  </a>
+</nav>
 
 <script>
-function openOverlay(id){document.getElementById(id).classList.add('open');}
-function closeOverlay(id){document.getElementById(id).classList.remove('open');}
+const sb = window.supabase.createClient(
+  'https://mblcbygpqbogmtzacbtz.supabase.co',
+  'sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV'
+);
+const state = { user: null, profile: null, rooms: [], people: [], filter: 'all' };
+const byId = id => document.getElementById(id);
 
-const sampleNotifs=[
- {ic:'💗',grad:'linear-gradient(135deg,#ec4899,#f97316)',txt:'Riya Sharma ne aapki post ko like kiya',sub:'2 min ago • Voice Party Room post',tag:'Like',c:'#ec4899'},
- {ic:'💬',grad:'linear-gradient(135deg,#3b82f6,#60a5fa)',txt:'Arjun Verma ne aapki post pe comment kiya',sub:'8 min ago • "Bhai mast game tha!"',tag:'Comment',c:'#3b82f6'},
- {ic:'👤',grad:'linear-gradient(135deg,#a855f7,#ec4899)',txt:'Sneha Patel ne aapko follow kiya',sub:'15 min ago • New follower',tag:'Follow',c:'#a855f7'},
- {ic:'💗',grad:'linear-gradient(135deg,#f43f5e,#f97316)',txt:'Priya Nair ne aapko 10 Hearts bheje',sub:'22 min ago • Voice Match',tag:'Love',c:'#f43f5e'},
- {ic:'🎲',grad:'linear-gradient(135deg,#f59e0b,#ef4444)',txt:'Vikram Singh ne aapko Ludo challenge kiya',sub:'30 min ago • Ludo Room',tag:'Game',c:'#f59e0b'},
- {ic:'👤',grad:'linear-gradient(135deg,#22c55e,#14b8a6)',txt:'Priya Nair ne aapko follow kiya',sub:'1 hour ago • New follower',tag:'Follow',c:'#22c55e'}
- {ic:'💬',grad:'linear-gradient(135deg,#8b5cf6,#3b82f6)',txt:'Rahul Mehta ne aapki post pe comment kiya',sub:'2 hours ago • "Kya baat hai!"',tag:'Comment',c:'#8b5cf6'},
- {ic:'💗',grad:'linear-gradient(135deg,#facc15,#f97316)',txt:'Aapki post ko 500 naye likes mile',sub:'3 hours ago • Ludo Championship post',tag:'Like',c:'#facc15'}
-];
-function loadNotifs(){
- let notifs=[];
- try{notifs=JSON.parse(localStorage.getItem('voxa_notifications'))||[];}catch(e){notifs=[];}
- if(!notifs.length){notifs=sampleNotifs;}
- document.getElementById('notifCount').textContent=notifs.length;
- document.getElementById('notifList').innerHTML=notifs.map(n=>`
-  <div class="notif-item" onclick="alert('Opening notification...')">
-   <div class="ni" style="background:${n.grad||'linear-gradient(135deg,#7c3aed,#3b82f6)'}">${n.ic||'🔔'}</div>
-   <div class="nt"><b>${n.txt||''}</b><span>${n.sub||''}</span></div>
-   <div class="ntag" style="background:${n.c||'#a855f7'}">${n.tag||'Info'}</div>
-  </div>`).join('');
+function safePhoto(value) {
+  if (!value || typeof value !== 'string') return '';
+  try {
+    const url = new URL(value, window.location.href);
+    return url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
 }
 
-const tasks=[
- {ic:'👤',grad:'linear-gradient(135deg,#a855f7,#ec4899)',txt:'Follow 1 new person',sub:'Follow anyone & get reward',reward:20},
- {ic:'💗',grad:'linear-gradient(135deg,#ec4899,#f97316)',txt:'Send 5 Hearts',sub:'Send hearts in Voice Match',reward:10},
- {ic:'🎲',grad:'linear-gradient(135deg,#f59e0b,#ef4444)',txt:'Play 1 Ludo Game',sub:'Join & finish a Ludo match',reward:9},
- {ic:'🎙️',grad:'linear-gradient(135deg,#7c3aed,#3b82f6)',txt:'Join 1 Voice Party Room',sub:'Spend 5 min in a room',reward:8}
-];
-let diamonds=0,done=[];
-try{diamonds=parseInt(localStorage.getItem('voxa_diamonds'))||0;done=JSON.parse(localStorage.getItem('voxa_tasks_done'))||[];}catch(e){}
-function loadTasks(){
- document.getElementById('diamondCount').textContent=diamonds;
- document.getElementById('taskList').innerHTML=tasks.map((t,i)=>`
-  <div class="task ${done.includes(i)?'done':''}" onclick="claim(${i})">
-   <div class="ti" style="background:${t.grad}">${t.ic}</div>
-   <div class="tt"><b>${t.txt}</b><span>${t.sub}</span></div>
-   <div class="reward">💎 ${t.reward}</div>
-  </div>`).join('');
-}
-function claim(i){
- if(done.includes(i)){alert('Ye task already complete hai!');return;}
- done.push(i);
- diamonds+=tasks[i].reward;
- localStorage.setItem('voxa_diamonds',diamonds);
- localStorage.setItem('voxa_tasks_done',JSON.stringify(done));
- loadTasks();
- alert('💎 '+tasks[i].reward+' diamonds mil gaye!');
+function currentRoomType(room) {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('voxa_room_modes') || '{}') || {}; } catch (error) {
+    console.warn('Could not read saved room modes:', error);
+  }
+  return String(saved[String(room.room_id || room.id)] || room.type || room.mode || 'normal').toLowerCase();
 }
 
-const samplePosts=[
- {name:'Riya Sharma',time:'2 min ago',emoji:'👩',grad:'linear-gradient(135deg,#ec4899,#f97316)',pimg:'linear-gradient(135deg,#7c3aed,#ec4899)',pic:'🎤🎶',text:'Aaj raat Voice Party Room mein mast music aur masti! Join karo sab log 💯🔥',likes:'1.2K',comments:'86'},
- {name:'Arjun Verma',time:'8 min ago',emoji:'👨',grad:'linear-gradient(135deg,#f59e0b,#ef4444)',pimg:'linear-gradient(135deg,#dc2626,#f59e0b)',pic:'🎲🏆',text:'Ludo Championship jeet liya! +500 coins mila 🎉 Koi challenge karega? 💯',likes:'890',comments:'42'},
- {name:'Sneha Patel',time:'15 min ago',emoji:'🧑',grad:'linear-gradient(135deg,#a855f7,#ec4899)',pimg:'linear-gradient(135deg,#a855f7,#ec4899)',pic:'💘💖',text:'Voice Match pe 3 naye matches mile! Kitna cute hai ye app 💯💗',likes:'2.1K',comments:'134'}
-];
-function loadPosts(){
- const feed=document.getElementById('postsFeed');
- let posts=[];
- try{posts=JSON.parse(localStorage.getItem('voxa_posts'))||[];}catch(e){posts=[];}
- if(!posts.length){posts=samplePosts;}
- feed.innerHTML=posts.map(p=>`
-  <div class="post" onclick="alert('Opening post...')">
-   <div class="ph">
-    <div class="pa" style="background:${p.grad||'linear-gradient(135deg,#7c3aed,#3b82f6)'}">${p.emoji||'👤'}</div>
-    <div class="pt"><b>${p.name||'User'}</b><span>${p.time||'Just now'}</span></div>
-   </div>
-   ${p.pic?`<div class="pimg" style="background:${p.pimg||'linear-gradient(135deg,#7c3aed,#ec4899)'}">${p.pic}</div>`:''}
-   <div class="pbody">${p.text||''}</div>
-   <div class="pfoot"><span>💗 ${p.likes||'0'}</span><span>💬 ${p.comments||'0'}</span><span>↗️ Share</span></div>
-  </div>`).join('');
+function roomTypeLabel(type) {
+  const labels = {
+    normal: 'Voice chat', chat: 'Voice chat', video: 'Video', truth: 'Truth & Dare',
+    blind: 'Blind Date', carrom: 'Carrom', snakes: 'Snakes & Ladders',
+    talent: 'Talent', family: 'Family'
+  };
+  return labels[type] || 'VoxaChat room';
 }
-loadNotifs();
-loadTasks();
-loadPosts();
+
+function initials(name) {
+  return String(name || 'V').trim().split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase() || 'V';
+}
+
+function renderProfile() {
+  const profile = state.profile || {};
+  const name = profile.name || profile.nickname || state.user?.user_metadata?.full_name ||
+    state.user?.email?.split('@')[0] || 'VoxaChat member';
+  byId('welcomeLine').textContent = `Welcome back, ${name}`;
+  byId('walletAmount').textContent = Number.isFinite(Number(profile.diamonds)) ? Number(profile.diamonds).toLocaleString() : '—';
+  byId('profileFallback').textContent = initials(name);
+  const image = safePhoto(profile.photo || profile.profile_photo || profile.dp);
+  const avatar = byId('profileLink');
+  if (image) {
+    const img = document.createElement('img');
+    img.src = image;
+    img.alt = '';
+    avatar.replaceChildren(img);
+  } else {
+    byId('profileFallback').textContent = initials(name);
+  }
+}
+
+function renderPeople(error) {
+  const list = byId('memberList');
+  list.replaceChildren();
+  if (error) {
+    const message = document.createElement('div');
+    message.className = 'member-empty error-text';
+    message.textContent = 'Members load nahi ho paaye. Thodi der baad try karein.';
+    list.append(message);
+    return;
+  }
+  if (!state.people.length) {
+    const message = document.createElement('div');
+    message.className = 'member-empty';
+    message.textContent = 'Abhi dikhane ke liye koi member nahi hai.';
+    list.append(message);
+    return;
+  }
+  state.people.forEach(person => {
+    const link = document.createElement('a');
+    link.className = 'member';
+    link.href = person.uid ? `profile2.html?uid=${encodeURIComponent(person.uid)}` : 'inbox.html';
+    const photo = document.createElement('span');
+    photo.className = 'member-photo';
+    const image = safePhoto(person.photo || person.profile_photo || person.dp);
+    if (image) {
+      const img = document.createElement('img');
+      img.src = image;
+      img.alt = '';
+      img.loading = 'lazy';
+      photo.append(img);
+    } else {
+      photo.textContent = initials(person.name || person.nickname);
+    }
+    const label = document.createElement('span');
+    label.className = 'member-name';
+    label.textContent = person.name || person.nickname || 'VoxaChat member';
+    link.append(photo, label);
+    list.append(link);
+  });
+}
+
+function getLocalIds(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(value) ? value.map(String) : [];
+  } catch (error) {
+    console.warn(`Could not read ${key}:`, error);
+    return [];
+  }
+}
+
+function localMyRoomIds() {
+  try {
+    const rooms = JSON.parse(localStorage.getItem('voxa_my_rooms') || '[]');
+    return Array.isArray(rooms)
+      ? rooms.map(room => String(typeof room === 'object' && room ? room.room_id || room.id || '' : room)).filter(Boolean)
+      : [];
+  } catch (error) {
+    console.warn('Could not read voxa_my_rooms:', error);
+    return [];
+  }
+}
+
+function isMine(room) {
+  const roomId = String(room.room_id || room.id || '');
+  const userId = String(state.user?.id || '');
+  const uid = String(state.profile?.uid || '');
+  return String(room.owner_id || '') === userId ||
+    (uid && String(room.owner_uid || '') === uid) ||
+    localMyRoomIds().includes(roomId);
+}
+
+function filteredRooms() {
+  const recent = getLocalIds('voxa_recent_rooms');
+  const following = getLocalIds('voxa_following_rooms');
+  switch (state.filter) {
+    case 'recent': return recent.map(id => state.rooms.find(room => String(room.room_id || room.id) === id)).filter(Boolean);
+    case 'following': return following.map(id => state.rooms.find(room => String(room.room_id || room.id) === id)).filter(Boolean);
+    case 'mine': return state.rooms.filter(isMine);
+    case 'family': return state.rooms.filter(room => currentRoomType(room) === 'family');
+    case 'blind': return state.rooms.filter(room => currentRoomType(room) === 'blind');
+    default: return state.rooms;
+  }
+}
+
+function renderRooms(error) {
+  const list = byId('roomList');
+  list.replaceChildren();
+  if (error) {
+    const message = document.createElement('div');
+    message.className = 'rooms-message error-text';
+    message.textContent = 'Rooms load nahi ho paaye. Party page par dobara try karein.';
+    list.append(message);
+    return;
+  }
+  const rooms = filteredRooms();
+  if (!rooms.length) {
+    const message = document.createElement('div');
+    message.className = 'rooms-message';
+    const emptyText = {
+      recent: 'Aapke recently opened rooms yahan dikhengay.',
+      following: 'Follow kiye hue rooms yahan dikhengay.',
+      mine: 'Aapne abhi koi room create nahi kiya.',
+      family: 'Abhi koi Family room available nahi hai.',
+      blind: 'Abhi koi Blind Date room available nahi hai.'
+    };
+    message.textContent = emptyText[state.filter] || 'Abhi koi room nahi hai. Aap pehla room bana sakte hain.';
+    list.append(message);
+    if (['all', 'blind', 'family'].includes(state.filter)) {
+      const link = document.createElement('a');
+      link.className = 'text-link';
+      link.href = 'party.html';
+      link.textContent = 'Browse or create a room →';
+      link.style.cssText = 'display:block;text-align:center;padding:9px';
+      list.append(link);
+    }
+    return;
+  }
+  rooms.slice(0, 10).forEach(room => {
+    const id = room.room_id || room.id;
+    if (id == null) return;
+    const card = document.createElement('a');
+    card.className = 'room-card';
+    card.href = `blind-date-room.html?id=${encodeURIComponent(String(id))}`;
+    const thumb = document.createElement('span');
+    thumb.className = 'room-thumb';
+    const image = safePhoto(room.dp);
+    if (image) {
+      const img = document.createElement('img');
+      img.src = image;
+      img.alt = '';
+      img.loading = 'lazy';
+      thumb.append(img);
+    } else {
+      thumb.textContent = currentRoomType(room) === 'truth' ? '🍾' : '🎙️';
+    }
+    const info = document.createElement('span');
+    info.className = 'room-info';
+    const name = document.createElement('span');
+    name.className = 'room-name';
+    name.textContent = room.name || 'VoxaChat room';
+    const type = document.createElement('span');
+    type.className = 'room-type';
+    type.textContent = roomTypeLabel(currentRoomType(room));
+    info.append(name, type);
+    const arrow = document.createElement('span');
+    arrow.className = 'room-go';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '›';
+    card.append(thumb, info, arrow);
+    list.append(card);
+  });
+}
+
+document.querySelectorAll('.room-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    state.filter = tab.dataset.filter || 'all';
+    document.querySelectorAll('.room-tab').forEach(item => {
+      const active = item === tab;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+    renderRooms();
+  });
+});
+
+document.querySelector('[data-room-filter="blind"]').addEventListener('click', () => {
+  state.filter = 'blind';
+  document.querySelectorAll('.room-tab').forEach(tab => {
+    const active = tab.dataset.filter === 'blind';
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  renderRooms();
+});
+
+async function loadHome() {
+  const { data: { user }, error: authError } = await sb.auth.getUser();
+  if (authError) throw authError;
+  if (!user) {
+    window.location.replace('index.html');
+    return;
+  }
+  state.user = user;
+
+  const profileResult = await sb.from('profiles')
+    .select('id,uid,name,nickname,photo,profile_photo,dp,diamonds')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profileResult.error) throw profileResult.error;
+  state.profile = profileResult.data || {};
+  renderProfile();
+
+  const [roomsResult, peopleResult] = await Promise.all([
+    sb.from('rooms').select('*').order('created_at', { ascending: false }).limit(30),
+    sb.from('profiles')
+      .select('id,uid,name,nickname,photo,profile_photo,dp,last_active')
+      .neq('id', user.id)
+      .order('last_active', { ascending: false, nullsFirst: false })
+      .limit(12)
+  ]);
+  state.rooms = Array.isArray(roomsResult.data) ? roomsResult.data : [];
+  state.people = Array.isArray(peopleResult.data) ? peopleResult.data : [];
+  renderRooms(roomsResult.error);
+  renderPeople(peopleResult.error);
+  if (roomsResult.error || peopleResult.error) {
+    console.error('Homepage data load failed:', roomsResult.error || peopleResult.error);
+  }
+}
+
+loadHome().catch(error => {
+  console.error('Homepage failed to load:', error);
+  byId('pageStatus').textContent = 'VoxaChat data load nahi hua. Page refresh karke try karein.';
+  byId('pageStatus').classList.add('error-text');
+  if (!state.user) {
+    byId('roomList').replaceChildren();
+    const message = document.createElement('div');
+    message.className = 'rooms-message error-text';
+    message.textContent = 'Sign in ya connection check karke dobara try karein.';
+    byId('roomList').append(message);
+  }
+});
 </script>
-
- </div>
- <div class="nav">
- <button class="active" onclick="location.href='homefile3.html'"><span class="ic">🏠</span>Home</button>
- <button onclick="location.href='party.html'"><span class="ic">🎉</span>Party Room</button>
- <button onclick="location.href='inbox.html'"><span class="ic">📥</span>Inbox</button>
- <button onclick="location.href='profile2.html'"><span class="ic">👤</span>Profile</button>
- </div>
 </body>
 </html>
