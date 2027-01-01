@@ -21,9 +21,32 @@ window.VOXA_RT=(function(){
   "use strict";
   var sb=window.supabaseClient||null;
   var CID="c"+Math.random().toString(36).slice(2,10);
-  var syncCh=null, roomId=null, onSyncCb=null, ready=false, initAt=0, chatKeyLocal="", selfId="";
+  var syncCh=null, activePresenceCh=null, roomId=null, onSyncCb=null, ready=false, initAt=0, chatKeyLocal="", selfId="";
   var channelStates=new WeakMap();
   function log(){ if(window.VOXA_RT_DEBUG){ try{ console.log.apply(console,["[VOXA RT]"].concat([].slice.call(arguments))) }catch(_){} } }
+  function trackActiveRoom(me){
+    if(!sb||activePresenceCh)return;
+    activePresenceCh=sb.channel("voxa_active_room_users",{config:{presence:{key:selfId+"_"+CID}}});
+    activePresenceCh.subscribe(function(status){
+      if(status==="SUBSCRIBED"){
+        var currentRoomName=(typeof roomData!=="undefined"&&roomData&&roomData.name)||"VoxaChat Room";
+        activePresenceCh.track({
+          id:selfId,
+          uid:String(me.uid||""),
+          name:me.name||"User",
+          pic:me.pic||"",
+          roomId:String(roomId),
+          roomName:String(currentRoomName)
+        }).then(function(result){
+          if(result!=="ok")console.warn("[VOXA RT] Active-room presence track failed",result);
+        }).catch(function(error){
+          console.warn("[VOXA RT] Active-room presence track failed",error);
+        });
+      }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+        console.warn("[VOXA RT] Active-room presence subscription failed",status);
+      }
+    });
+  }
   function queueSend(ch,payload,attempts){
     var state=channelStates.get(ch);
     if(!state)return;
@@ -216,6 +239,7 @@ window.VOXA_RT=(function(){
       log("room",status);
       if(status==="SUBSCRIBED"){
         try{ syncCh.track({id:selfId,uid:String(me.uid||""),name:me.name||"User",pic:me.pic||"",levels:me.levels||null,role:me.role||"",vip:me.vip||0,at:Date.now()}) }catch(_){}
+        trackActiveRoom(me);
         safeSend(syncCh,{type:"broadcast",event:"hi",payload:{_c:CID,at:Date.now()}});
         setTimeout(pushState,900);
       }
@@ -223,6 +247,13 @@ window.VOXA_RT=(function(){
 
     window.addEventListener("pagehide",function(){
       try{ if(syncCh) syncCh.untrack() }catch(_){}
+      try{
+        if(activePresenceCh){
+          activePresenceCh.untrack();
+          sb.removeChannel(activePresenceCh);
+          activePresenceCh=null;
+        }
+      }catch(error){ console.warn("[VOXA RT] Active-room presence cleanup failed",error) }
     });
     return true;
   }

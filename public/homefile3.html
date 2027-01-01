@@ -25,7 +25,7 @@ button{font:inherit}
 .hello{margin:24px 0 2px;color:#b4aabd;font-size:13px}
 .headline{font-size:28px;line-height:1.16;letter-spacing:-.6px;margin:0 0 16px;font-weight:830}
 .headline span{color:#ff9ab1}
-.hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffffff1c;border-radius:25px;padding:21px;background:linear-gradient(115deg,#713150,#562a65 54%,#3d3477);box-shadow:0 16px 35px #0004}
+.hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffffff1c;border-radius:25px;padding:21px 21px 13px;background:linear-gradient(115deg,#713150,#562a65 54%,#3d3477);box-shadow:0 16px 35px #0004}
 .hero:before,.hero:after{content:"";position:absolute;border:1px solid #ffffff19;border-radius:50%;z-index:-1}
 .hero:before{width:175px;height:175px;right:-76px;top:-102px;box-shadow:0 0 0 18px #ffffff09,0 0 0 38px #ffffff07}
 .hero:after{width:82px;height:82px;right:45px;bottom:-54px;background:#ffffff08}
@@ -33,16 +33,30 @@ button{font:inherit}
 .hero h2{font-size:24px;line-height:1.18;max-width:300px;margin:8px 0 7px;letter-spacing:-.35px}
 .hero p{max-width:330px;color:#f2dce9;font-size:13px;margin:0 0 16px}
 .primary-link{display:inline-flex;align-items:center;gap:9px;background:#fff;color:#3c2442;border:0;border-radius:13px;padding:11px 15px;font-size:13px;font-weight:800}
-.members-head,.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:23px 1px 12px}
-.members-head h2,.section-head h2{font-size:17px;letter-spacing:-.2px;margin:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:23px 1px 12px}
+.section-head h2{font-size:17px;letter-spacing:-.2px;margin:0}
 .text-link{font-size:12px;font-weight:750;color:#f39ab6}
-.member-list{display:flex;gap:13px;overflow-x:auto;padding:2px 1px 6px;scrollbar-width:none}
-.member-list::-webkit-scrollbar{display:none}
-.member{width:70px;flex:0 0 70px;text-align:center}
-.member-photo{width:60px;height:60px;margin:0 auto 7px;border-radius:22px;overflow:hidden;display:grid;place-items:center;border:1px solid #ffffff28;background:linear-gradient(145deg,#433157,#25243b);font-size:18px;font-weight:800;color:#f2d7ed}
-.member-photo img{width:100%;height:100%;object-fit:cover}
-.member-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#e7e0ec}
-.member-empty,.rooms-message{width:100%;border:1px dashed #ffffff24;border-radius:15px;padding:14px;color:var(--muted);font-size:12px;text-align:center}
+.member-stage{height:254px;position:relative;overflow:hidden;margin:5px -8px 0;border-radius:18px;background:radial-gradient(ellipse at 52% 45%,#ee8c9633,transparent 42%),radial-gradient(ellipse at 20% 70%,#9a53cb2b,transparent 43%)}
+.stage-label{position:absolute;top:10px;left:9px;color:#f6d1e2;text-transform:uppercase;letter-spacing:1.1px;font-size:9px;font-weight:800}
+.stage-slot{position:absolute;transition:opacity .5s ease,transform .5s ease}
+.stage-slot.changing{opacity:0;transform:translateY(9px) scale(.92)}
+.stage-slot:nth-of-type(2){left:5%;top:37%}
+.stage-slot:nth-of-type(3){left:55%;top:18%;margin-left:-55px}
+.stage-slot:nth-of-type(4){left:23%;top:66%}
+.stage-slot:nth-of-type(5){left:67%;top:61%;margin-left:-65px}
+.id-bubble{display:flex;align-items:center;gap:8px;max-width:180px;padding:6px 10px 6px 6px;border:1px solid #ffffff38;border-radius:30px;background:#171324cf;box-shadow:0 8px 24px #10091863;backdrop-filter:blur(8px);animation:memberFloat 3.5s ease-in-out infinite}
+.stage-slot:nth-of-type(3) .id-bubble{animation-delay:-1.2s}
+.stage-slot:nth-of-type(4) .id-bubble{animation-delay:-2.1s}
+.stage-slot:nth-of-type(5) .id-bubble{animation-delay:-.7s}
+.id-photo{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #ffffff52;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#8146aa,#e65c94);font-size:12px;font-weight:800}
+.id-photo img{width:100%;height:100%;object-fit:cover}
+.id-copy{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.id-name{max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:800;color:#fff}
+.id-number{max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;color:#e6c8ff;font-size:9px}
+.id-room{max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;color:#c4b8d1;font-size:8px}
+.stage-empty{position:absolute;top:50%;left:50%;width:max-content;max-width:92%;transform:translate(-50%,-50%);color:#f2dce9;font-size:12px;text-align:center}
+.rooms-message{width:100%;border:1px dashed #ffffff24;border-radius:15px;padding:14px;color:var(--muted);font-size:12px;text-align:center}
+@keyframes memberFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
 .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .feature{position:relative;min-height:114px;border:1px solid #ffffff1a;border-radius:19px;padding:16px 13px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
 .feature:after{content:"";position:absolute;width:95px;height:95px;border-radius:50%;right:-25px;bottom:-36px;background:#ffffff17}
@@ -82,7 +96,7 @@ button{font:inherit}
 .nav-item.active{color:#c295ff}
 .nav-item svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .status-line{min-height:17px;margin-top:9px;color:#a8a1b3;font-size:11px}
-@media(min-width:560px){.page{padding-left:24px;padding-right:24px}.feature-grid{gap:14px}.feature{min-height:125px}.feature.primary{min-height:264px}.member-list{gap:17px}.room-card{padding:13px}}
+@media(min-width:560px){.page{padding-left:24px;padding-right:24px}.feature-grid{gap:14px}.feature{min-height:125px}.feature.primary{min-height:264px}.member-stage{height:290px}.room-card{padding:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -107,14 +121,10 @@ button{font:inherit}
     <h2 id="heroTitle">Good conversations start here.</h2>
     <p>Join a voice room, discover new people, and chat your way.</p>
     <a class="primary-link" href="party.html">Explore voice rooms <span aria-hidden="true">→</span></a>
-  </section>
-
-  <section aria-labelledby="membersTitle">
-    <div class="members-head">
-      <h2 id="membersTitle">People on VoxaChat</h2>
-      <a class="text-link" href="inbox.html">Open chat →</a>
+    <div class="member-stage" id="memberStage" aria-label="Online users active in VoxaChat rooms">
+      <span class="stage-label">Online in a VoxaChat room</span>
+      <span class="stage-empty">Loading VoxaChat members…</span>
     </div>
-    <div class="member-list" id="memberList" aria-live="polite"><div class="member-empty">Loading VoxaChat members…</div></div>
   </section>
 
   <section aria-labelledby="featuresTitle">
@@ -180,7 +190,17 @@ const sb = window.supabase.createClient(
   'https://mblcbygpqbogmtzacbtz.supabase.co',
   'sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV'
 );
-const state = { user: null, profile: null, rooms: [], people: [], filter: 'all' };
+const state = {
+  user: null,
+  profile: null,
+  rooms: [],
+  presenceChannel: null,
+  activeRoomUsers: [],
+  stageSlots: [],
+  stageCursor: 0,
+  stageTimer: null,
+  filter: 'all'
+};
 const byId = id => document.getElementById(id);
 
 function safePhoto(value) {
@@ -233,44 +253,137 @@ function renderProfile() {
   }
 }
 
-function renderPeople(error) {
-  const list = byId('memberList');
-  list.replaceChildren();
-  if (error) {
-    const message = document.createElement('div');
-    message.className = 'member-empty error-text';
-    message.textContent = 'Members load nahi ho paaye. Thodi der baad try karein.';
-    list.append(message);
+function createStageBubble(person) {
+  const link = document.createElement('a');
+  link.className = 'id-bubble';
+  link.href = `blind-date-room.html?id=${encodeURIComponent(person.roomId)}`;
+  link.setAttribute('aria-label', `Enter ${person.roomName}; user ID ${person.uid}`);
+  link.title = `Enter ${person.roomName}`;
+  const photo = document.createElement('span');
+  photo.className = 'id-photo';
+  const image = safePhoto(person.pic);
+  if (image) {
+    const img = document.createElement('img');
+    img.src = image;
+    img.alt = '';
+    img.loading = 'lazy';
+    photo.append(img);
+  } else {
+    photo.textContent = initials(person.name);
+  }
+  const copy = document.createElement('span');
+  copy.className = 'id-copy';
+  const name = document.createElement('span');
+  name.className = 'id-name';
+  name.textContent = person.name || 'VoxaChat member';
+  const uid = document.createElement('span');
+  uid.className = 'id-number';
+  uid.textContent = `ID: ${person.uid}`;
+  const roomName = document.createElement('span');
+  roomName.className = 'id-room';
+  roomName.textContent = `Room: ${person.roomName}`;
+  copy.append(name, uid, roomName);
+  link.append(photo, copy);
+  return link;
+}
+
+function renderActiveRoomUsers() {
+  const stage = byId('memberStage');
+  if (state.stageTimer) {
+    clearInterval(state.stageTimer);
+    state.stageTimer = null;
+  }
+  state.stageSlots = [];
+  stage.querySelectorAll('.stage-slot,.stage-empty').forEach(element => element.remove());
+
+  if (!state.activeRoomUsers.length) {
+    const empty = document.createElement('span');
+    empty.className = 'stage-empty';
+    empty.textContent = 'Abhi koi user room mein active nahi hai.';
+    stage.append(empty);
     return;
   }
-  if (!state.people.length) {
-    const message = document.createElement('div');
-    message.className = 'member-empty';
-    message.textContent = 'Abhi dikhane ke liye koi member nahi hai.';
-    list.append(message);
+
+  const positions = [
+    { left: '5%', top: '37%' },
+    { left: '57%', top: '18%' },
+    { left: '23%', top: '66%' },
+    { left: '67%', top: '61%' }
+  ];
+  const visibleCount = Math.min(positions.length, state.activeRoomUsers.length);
+  for (let index = 0; index < visibleCount; index += 1) {
+    const slot = document.createElement('span');
+    slot.className = 'stage-slot';
+    slot.style.left = positions[index].left;
+    slot.style.top = positions[index].top;
+    slot.append(createStageBubble(state.activeRoomUsers[index]));
+    stage.append(slot);
+    state.stageSlots.push(slot);
+  }
+
+  state.stageCursor = visibleCount % state.activeRoomUsers.length;
+  if (state.activeRoomUsers.length <= visibleCount) return;
+  state.stageTimer = setInterval(() => {
+    if (!state.activeRoomUsers.length || !state.stageSlots.length) return;
+    const slotIndex = state.stageCursor % state.stageSlots.length;
+    const person = state.activeRoomUsers[state.stageCursor % state.activeRoomUsers.length];
+    state.stageCursor = (state.stageCursor + 1) % state.activeRoomUsers.length;
+    const slot = state.stageSlots[slotIndex];
+    slot.classList.add('changing');
+    setTimeout(() => {
+      if (!slot.isConnected) return;
+      slot.replaceChildren(createStageBubble(person));
+      slot.classList.remove('changing');
+    }, 450);
+  }, 1800);
+}
+
+function syncActiveRoomUsers() {
+  const active = new Map();
+  if (!state.presenceChannel) return;
+  let presence = {};
+  try {
+    presence = state.presenceChannel.presenceState();
+  } catch (error) {
+    console.warn('Could not read active-room presence:', error);
     return;
   }
-  state.people.forEach(person => {
-    const link = document.createElement('a');
-    link.className = 'member';
-    link.href = person.uid ? `profile2.html?uid=${encodeURIComponent(person.uid)}` : 'inbox.html';
-    const photo = document.createElement('span');
-    photo.className = 'member-photo';
-    const image = safePhoto(person.photo || person.profile_photo || person.dp);
-    if (image) {
-      const img = document.createElement('img');
-      img.src = image;
-      img.alt = '';
-      img.loading = 'lazy';
-      photo.append(img);
-    } else {
-      photo.textContent = initials(person.name || person.nickname);
+  Object.values(presence).forEach(entries => {
+    (Array.isArray(entries) ? entries : []).forEach(entry => {
+      const uid = String(entry.uid || '').trim();
+      const roomId = String(entry.roomId || '').trim();
+      if (!uid || !roomId) return;
+      const key = `${roomId}:${uid}`;
+      active.set(key, {
+        uid,
+        name: String(entry.name || 'VoxaChat member'),
+        pic: entry.pic || '',
+        roomId,
+        roomName: String(entry.roomName || 'VoxaChat room')
+      });
+    });
+  });
+  const nextUsers = Array.from(active.values());
+  const signature = users => users.map(person => `${person.roomId}:${person.uid}`).join('|');
+  if (signature(nextUsers) === signature(state.activeRoomUsers)) return;
+  state.activeRoomUsers = nextUsers;
+  renderActiveRoomUsers();
+}
+
+function watchActiveRoomPresence() {
+  if (state.presenceChannel) {
+    sb.removeChannel(state.presenceChannel);
+    state.presenceChannel = null;
+  }
+  const channel = sb.channel('voxa_active_room_users');
+  channel.on('presence', { event: 'sync' }, syncActiveRoomUsers);
+  state.presenceChannel = channel;
+  channel.subscribe(status => {
+    if (status === 'SUBSCRIBED') syncActiveRoomUsers();
+    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      console.error(`Active-room presence subscription failed: ${status}`);
+      byId('pageStatus').textContent = 'Could not connect to room activity.';
     }
-    const label = document.createElement('span');
-    label.className = 'member-name';
-    label.textContent = person.name || person.nickname || 'VoxaChat member';
-    link.append(photo, label);
-    list.append(link);
   });
 }
 
@@ -426,20 +539,15 @@ async function loadHome() {
   state.profile = profileResult.data || {};
   renderProfile();
 
-  const [roomsResult, peopleResult] = await Promise.all([
+  const [roomsResult] = await Promise.all([
     sb.from('rooms').select('*').order('created_at', { ascending: false }).limit(30),
-    sb.from('profiles')
-      .select('id,uid,name,nickname,photo,profile_photo,dp,last_active')
-      .neq('id', user.id)
-      .order('last_active', { ascending: false, nullsFirst: false })
-      .limit(12)
   ]);
   state.rooms = Array.isArray(roomsResult.data) ? roomsResult.data : [];
-  state.people = Array.isArray(peopleResult.data) ? peopleResult.data : [];
   renderRooms(roomsResult.error);
-  renderPeople(peopleResult.error);
-  if (roomsResult.error || peopleResult.error) {
-    console.error('Homepage data load failed:', roomsResult.error || peopleResult.error);
+  watchActiveRoomPresence();
+  if (roomsResult.error) {
+    console.error('Homepage rooms load failed:', roomsResult.error);
+    renderActiveRoomUsers();
   }
 }
 
