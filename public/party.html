@@ -734,6 +734,17 @@ async function loadEventRooms(){
 }
 
 renderScreenView();
+
+const requestedCreateMode = new URLSearchParams(location.search).get('createMode');
+const roomCreateModes = new Set(['chat', 'video', 'truth', 'carrom', 'snakes', 'talent']);
+if (roomCreateModes.has(requestedCreateMode)) {
+  openCreateSheet()
+    .then(() => selectMode(requestedCreateMode))
+    .catch(error => {
+      console.error('Could not open the requested room mode:', error);
+      alert('Room create screen open nahi hua. Party page se dobara try karein.');
+    });
+}
 </script>
 </body>
 </html>
