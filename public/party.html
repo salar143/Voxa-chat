@@ -216,7 +216,8 @@ body{background:#fff!important;color:#171717!important;padding:14px 18px 100px!i
 <!-- Yahan Part 2 ka <script> tag shuru hota hai --><script>
 const sb = supabase.createClient(
   'https://mblcbygpqbogmtzacbtz.supabase.co',
-  'sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV'
+  'sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV',
+  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
 );
 
 let currentUserProfile = null;

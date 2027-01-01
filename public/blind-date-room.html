@@ -9,7 +9,7 @@
   window.supabaseClient = supabase.createClient(
     "https://mblcbygpqbogmtzacbtz.supabase.co",
     "sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV",
-    { auth: { persistSession: true, autoRefreshToken: true } }
+    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
   );
 </script>
 <script>

@@ -383,7 +383,9 @@ svg{display:inline-block;vertical-align:middle}
 <!-- ✅ FIX: Supabase library — ye line zaroori hai -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const sb=supabase.createClient('https://mblcbygpqbogmtzacbtz.supabase.co','sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV');
+const sb=supabase.createClient('https://mblcbygpqbogmtzacbtz.supabase.co','sb_publishable_d0jKzXs_b-tBVzhusjYKJw_ZdPkMxdV',{
+  auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+});
 let me=null,activeChat=null,deb=null;
 const State={users:[],threads:{},pinned:[],installedPacks:JSON.parse(localStorage.getItem('voxa_sticker_packs')||'[]'),downloadState:{},downloadProgress:{},stickerPacks:[]};
 const $=id=>document.getElementById(id);
