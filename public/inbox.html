@@ -253,6 +253,7 @@ svg{display:inline-block;vertical-align:middle}
       <button class="back" onclick="closeChat()">←</button>
       <div class="title">
         <div class="nm" id="chatName" onclick="viewProfile()">User</div>
+        <div class="lv" id="chatLastSeen"></div>
       </div>
            <button class="menu" onclick="toggleChatMenu(event)">⋮</button>
     </div>
@@ -395,13 +396,21 @@ function presenceOf(uid){const u=State.users.find(x=>x.id===uid);if(!u)return{st
 function avatarOf(u){return u.photo?'<img src="'+esc(u.photo)+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':esc(u.dp||'👤');}
 function lastSeen(u){
   if(!u.last_active)return'Offline';
-  const diff=Date.now()-new Date(u.last_active).getTime();
-  if(diff<5*60*1000)return'Online';
-  const mins=Math.floor(diff/60000);
-  if(mins<60)return'Last seen '+mins+' min ago';
-  const hrs=Math.floor(mins/60);
-  if(hrs<24)return'Last seen '+hrs+' hr ago';
-  return'Last seen '+Math.floor(hrs/24)+' days ago';
+  const lastActive=new Date(u.last_active);
+  if(!Number.isFinite(lastActive.getTime()))return'Offline';
+  const now=new Date();
+  const diff=now.getTime()-lastActive.getTime();
+  if(diff>=0&&diff<5*60*1000)return'Online';
+  const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  const activeDay=Date.UTC(lastActive.getFullYear(),lastActive.getMonth(),lastActive.getDate());
+  const daysAgo=Math.floor((today-activeDay)/86400000);
+  const dayLabel=daysAgo<=0?'Today':daysAgo===1?'Yesterday':daysAgo+' days ago';
+  const time=lastActive.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  return'Last seen '+dayLabel+' at '+time;
+}
+function updateChatLastSeen(uid){
+  const u=State.users.find(x=>x.id===uid);
+  $('chatLastSeen').textContent=u?lastSeen(u):'';
 }
 async function init(){
   const {data:{user}}=await sb.auth.getUser();
@@ -701,6 +710,7 @@ async function refreshPresence(){
         u.isOnline=!!(u.last_active&&Date.now()-new Date(u.last_active).getTime()<5*60*1000);
       });
     }
+    if(activeChat)updateChatLastSeen(activeChat);
   }catch(e){}
   renderRecommend();renderOnline();renderChatList();
 }
@@ -777,6 +787,7 @@ async function openChat(uid){
   activeChat=uid;
   const u=State.users.find(x=>x.id===uid);
   $('chatName').textContent=u?u.name:'User';
+  updateChatLastSeen(uid);
 
   if(u && u.inRoom && u.isOnline){
     $('teleportBanner').classList.remove('hidden');
