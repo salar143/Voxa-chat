@@ -511,13 +511,24 @@ async function sendMsg(){
   }
 async function markRead(uid){
   if(!uid||!me)return;
+  const unread=(State.threads[uid]||[]).filter(m=>m.sender!=='me'&&m.read!==true);
+  if(!unread.length)return;
+  const {error}=await sb.rpc('voxa_mark_messages_read',{p_sender_id:uid});
+  if(error){
+    console.error('markRead failed:',error.message);
+    toast('Message read status could not be saved: '+error.message);
+    return;
+  }
   (State.threads[uid]||[]).forEach(m=>{if(m.sender!=='me')m.read=true;});
+  if(activeChat===uid)renderMessages(uid);
   renderChatList();
-  const {data,error}=await sb.from('messages').update({read:true})
-    .eq('sender_id',uid).eq('receiver_id',me.id).select('id');
-  if(error)console.error('markRead failed:',error.message);
-  else if(!data||!data.length)console.log('markRead: no rows updated (check RLS policy)');
-  renderChatList();
+  try{
+    if(window.parent!==window&&typeof window.parent.vxaRefreshUnread==='function'){
+      window.parent.vxaRefreshUnread();
+    }
+  }catch(error){
+    console.error('Could not refresh parent unread badge:',error);
+  }
 }
 function onMsgUpdate(m){
   if(!m||!m.id)return;
